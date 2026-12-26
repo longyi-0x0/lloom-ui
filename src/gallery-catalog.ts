@@ -82,6 +82,7 @@ export function scanProject(files: readonly GalleryFile[], readErrors: readonly 
     resolveRegionSize?: RegionSizeResolver;
     conditions?: DocumentOptions["conditions"];
     include?: (region: SourceRegion, path: string) => boolean;
+    imports?: ReadonlyMap<string, string>;
   } = {}): GalleryCatalog {
   const diagnostics = [...readErrors];
   const components: GalleryComponent[] = [];
@@ -101,7 +102,8 @@ export function scanProject(files: readonly GalleryFile[], readErrors: readonly 
 
   function resolveImport(specifier: string, importer: string) {
     if (specifier.startsWith("/")) return;
-    const id = fileUrl(specifier, importer);
+    const packageFile = options.imports?.get(specifier);
+    const id = packageFile === undefined ? fileUrl(specifier, importer) : fileUrl(packageFile);
     const file = modules.get(id);
     if (file && !file.regions) throw new Error("依赖文件有语法错误：" + file.path);
     if (file) return { id, source: file.source };

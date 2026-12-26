@@ -52,7 +52,7 @@ view.update(catalog);
 
 ### 注册扩展视图
 
-通过 `views` 注册[画廊视图插槽](../../docs/ui/slots.md)。例如下面的视图按声明文件和 Region ID 查找宿主提供的实现位置。
+通过 `views` 注册[画廊视图插槽](docs/slots.md)。例如下面的视图按声明文件和 Region ID 查找宿主提供的实现位置。
 
 ~~~ts
 import type { GalleryExtensionView, GallerySelection } from "@lonyi/lloom-ui/gallery";
@@ -77,6 +77,8 @@ const implementation: GalleryExtensionView = {
 ~~~
 
 异步扩展可以使用 `mount` 的第三个参数 `AbortSignal` 取消请求。清理函数应同步返回。切换选择或更新目录时，画廊会取消信号、调用清理函数并移除容器。
+
+浏览器应用也可通过 `@lonyi/lloom-ui/browser-gallery` 使用带 URL 和浏览历史的画廊入口，并导入 `@lonyi/lloom-ui/browser-gallery.css`。
 
 ## lloom 设计稿
 

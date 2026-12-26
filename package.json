@@ -1,17 +1,16 @@
 {
   "name": "@lonyi/lloom-ui",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Composable lloom preview components",
   "license": "MIT",
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "https://github.com/longyi-0x0/lloom.git",
-    "directory": "packages/ui"
+    "url": "https://github.com/longyi-0x0/lloom-ui.git"
   },
   "dependencies": {
-    "@lonyi/lloom-core": "workspace:*",
-    "@lonyi/lloom-renderer-svg": "workspace:*"
+    "@lonyi/lloom-core": "0.13.1",
+    "@lonyi/lloom-renderer-svg": "0.6.6"
   },
   "exports": {
     "./ui.css": "./dist/ui.css",
@@ -68,7 +67,14 @@
         "default": "./dist/gallery-catalog.cjs"
       }
     },
-    "./gallery.css": "./dist/gallery.css"
+    "./gallery.css": "./dist/gallery.css",
+    "./browser-gallery": {
+      "import": {
+        "types": "./dist/browser-gallery.d.ts",
+        "default": "./dist/browser-gallery.js"
+      }
+    },
+    "./browser-gallery.css": "./dist/browser-gallery.css"
   },
   "files": [
     "dist",
@@ -76,8 +82,16 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "node ../../scripts/build-package.mjs --css --entry=preview --entry=stage --entry=orbit --entry=gallery --entry=gallery-catalog --css=gallery",
+    "build": "node scripts/build-package.mjs --root-package --css --entry=preview --entry=stage --entry=orbit --entry=gallery --entry=gallery-catalog --css=gallery --entry=browser-gallery --css=browser-gallery",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "prepack": "pnpm run build"
+  },
+  "packageManager": "pnpm@10.34.10",
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "typescript": "5.9.3"
   }
 }

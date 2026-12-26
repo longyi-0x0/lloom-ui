@@ -1,0 +1,5 @@
+@import "./gallery.css";
+@import "./styles.css";
+
+body { margin: 0; }
+#gallery { --lloom-gallery-height: 100dvh; }
