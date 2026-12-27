@@ -1,5 +1,21 @@
 # Gallery 视图插槽
 
+画廊视图插槽用于宿主把实现挂到共享画廊中。页面级布局由 `pages/` 或宿主组合，`components/layout.lloom` 只提供根布局的插槽位置。
+
+```lloom
+import { RootLayout } from "@lonyi/lloom-ui/docs/components/layout.lloom"
+
+region HostPage (1440, 900) {
+  layer Main {
+    RootLayout shell (0, 0, 100%, 100%) {
+      Navigation { /* 宿主导航 */ }
+      Content { /* 当前页面 */ }
+      Inspector { /* 宿主侧栏 */ }
+    }
+  }
+}
+```
+
 `gallery.view` 将一个视图入口和对应内容区一起注册。宿主可以使用原生控件。以下约定适用于单个状态的详情和无状态组件的详情。目录、分组和多状态总览保持原样。
 
 | 参考状态 | 行为 |
@@ -9,7 +25,7 @@
 | `ExtensionView` | 选中扩展，内容区交给宿主，隐藏预览与源码专属工具 |
 | `ExtensionError` | 挂载失败时保留页签，显示错误与返回预览的操作 |
 
-见 [RegionPage 和 GalleryView](gallery.lloom) 与 [Web 页面组合](https://github.com/longyi-0x0/lloom-design/blob/main/docs/web/gallery.lloom)。示例用“实现”演示插槽位置，基础应用默认未注册视图。
+见 [RegionPage 和 GalleryView](pages/gallery.lloom) 与 [Web 页面组合](https://github.com/longyi-0x0/lloom-design/blob/main/docs/web/gallery.lloom)。示例用“实现”演示插槽位置，基础应用默认未注册视图。
 
 ## 选择和导航
 

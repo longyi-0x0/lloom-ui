@@ -19,9 +19,17 @@
   },
   "exports": {
     "./ui.css": "./dist/ui.css",
-    "./panel.lloom": "./docs/panel.lloom",
-    "./editor.lloom": "./docs/editor.lloom",
-    "./gallery.lloom": "./docs/gallery.lloom",
+    "./panel.lloom": "./docs/components/panel.lloom",
+    "./controls.lloom": "./docs/components/controls.lloom",
+    "./layout.lloom": "./docs/components/layout.lloom",
+    "./navigation.lloom": "./docs/components/navigation.lloom",
+    "./theme.lloom": "./docs/components/theme.lloom",
+    "./editor.lloom": "./docs/pages/editor.lloom",
+    "./gallery.lloom": "./docs/pages/gallery.lloom",
+    "./components/*.lloom": "./docs/components/*.lloom",
+    "./pages/*.lloom": "./docs/pages/*.lloom",
+    "./docs/components/*.lloom": "./docs/components/*.lloom",
+    "./docs/pages/*.lloom": "./docs/pages/*.lloom",
     "./preview": {
       "import": {
         "types": "./dist/preview.d.ts",
@@ -154,11 +162,12 @@
       }
     },
     "./project-tree.css": "./dist/project-tree.css",
-    "./*.lloom": "./docs/*.lloom"
+    "./*.lloom": "./docs/pages/*.lloom"
   },
   "files": [
     "dist",
-    "docs/*.lloom",
+    "docs/components/*.lloom",
+    "docs/pages/*.lloom",
     "LICENSE"
   ],
   "scripts": {

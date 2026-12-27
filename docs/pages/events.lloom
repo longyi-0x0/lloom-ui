@@ -1,11 +1,10 @@
-import { TreePage } from "./navigation.lloom"
-import { C } from "./theme.lloom"
+import { TreePage } from "../components/navigation.lloom"
+import { C } from "../components/theme.lloom"
 import { CanvasStateRail, PageViewTools, Window } from "./shell.lloom"
 import { Cover0, Player, Queue } from "./wave.lloom"
 import { PlaybackMap } from "./project.lloom"
 
 /// 当前页面的俯瞰、3D 层级和状态机共用同一套画布工具。
-@gallery("Design")
 @behavior("切换页面观察方式时保留当前画板、视口和仍有效的选区。")
 @behavior("预览状态只改变编辑器的画面。")
 @data("状态机节点包含当前画板每个状态的俯瞰缩略图。")

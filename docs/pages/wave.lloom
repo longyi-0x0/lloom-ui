@@ -1,6 +1,5 @@
 // Wave 是各宿主共用的样例。移除工程注解以免把歌曲页面收录为 Design 自身的页面。
 // 原始画面来自 examples/wave/application.lloom。Player 的 Disc 系列仅用来展示提案。
-@gallery("主窗口")
 region Discover (360,720) {
   layer Content {
     scale Cover0 art22_112 (22,112,316,316)
@@ -23,7 +22,6 @@ region Discover (360,720) {
   }
 }
 
-@gallery("主窗口")
 region Album (360,720) {
   layer Content {
     scale Cover0 art62_106 (62,106,236,236)
@@ -57,7 +55,6 @@ region Album (360,720) {
 }
 
 /// 查看当前曲目，在播放、暂停和缓冲之间保持上下文。
-@gallery("主窗口")
 @data("封面、歌名和时长来自同一首曲目。")
 region Player (360,720) {
   @behavior("暂停时保留进度。")
@@ -107,7 +104,6 @@ region Player (360,720) {
   state DiscLoading { Frame Content Vinyl Home Wait }
 }
 
-@gallery("主窗口")
 region Queue (360,720) {
   layer Content {
     rect (20,116,320,86) { fill: #19191e radius: 10 }
@@ -152,7 +148,6 @@ region Queue (360,720) {
   }
 }
 
-@gallery("主窗口")
 region Library (360,720) {
   layer Content {
     scale Cover2 art22_126 (22,126,150,150)
@@ -184,7 +179,6 @@ region Library (360,720) {
   }
 }
 
-@gallery("主窗口")
 region Likes (360,720) {
   layer Content {
     rect (22,113,316,106) { fill: #dafe65 radius: 10 }
@@ -226,7 +220,6 @@ region Likes (360,720) {
   }
 }
 
-@gallery("主窗口")
 region Recent (360,720) {
   layer Content {
     text (22,134) "今天" { size: 17 weight: 600 color: #687080 }
@@ -272,7 +265,6 @@ region Recent (360,720) {
   }
 }
 
-@gallery("主窗口")
 region Search (360,720) {
   layer Content {
     rect (22,110,316,52) { fill: #f5f6f9 radius: 26 }
@@ -311,7 +303,6 @@ region Search (360,720) {
   }
 }
 
-@gallery("小窗与组件")
 region MiniPlayer (360,480) {
   layer Content {
     rect (0,0,360,480) { fill: #1b1b24 radius: 16 }
@@ -324,7 +315,6 @@ region MiniPlayer (360,480) {
   }
 }
 
-@gallery("小窗与组件")
 region MiniQueue (360,480) {
   layer Content {
     rect (0,0,360,480) { fill: #ffffff radius: 9 }
@@ -347,7 +337,6 @@ region MiniQueue (360,480) {
   }
 }
 
-@gallery("小窗与组件")
 region Widget (360,360) {
   layer Content {
     rect (0,0,360,360) { fill: #1b1b24 radius: 16 }

@@ -1,5 +1,5 @@
-import { C, Mark } from "./theme.lloom"
-import { Choice, MetricField, SelectionBox, OffsetReport } from "./controls.lloom"
+import { C, Mark } from "../components/theme.lloom"
+import { Choice, MetricField, SelectionBox, OffsetReport } from "../components/controls.lloom"
 import { Player, Record, Cover0 } from "./wave.lloom"
 
 /// 单个播放器实例的三种状态共用一张封面。右侧只保留当前步骤要做的决定。

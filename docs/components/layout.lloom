@@ -1,0 +1,46 @@
+// 共享包提供宿主可以填充的根布局。具体页面由宿主自己的 .lloom 文件组合。
+import { C } from "./theme.lloom"
+
+region RootLayout "宿主根布局" (1440, 900) {
+  slot Navigation
+  slot Header
+  slot Content
+  slot Inspector
+  slot Footer
+
+  layer Surface {
+    rect canvas (0, 0, 100%, 100%) { fill: C.Canvas }
+    rect navigation (0, 0, 220, 100%) { fill: C.Paper }
+    rect divider (219, 0, 1, 100%) { fill: C.Line }
+    rect header (220, 0, toEnd(220), 54) { fill: C.Paper }
+    rect headerLine (220, 53, toEnd(220), 1) { fill: C.Line }
+    rect inspector (end(360), 0, 360, 100%) { fill: C.Paper }
+    rect inspectorLine (end(360), 0, 1, 100%) { fill: C.Line }
+  }
+
+  layer Slots {
+    Navigation navigationContent (0, 54, 220, toEnd(54))
+    Header headerContent (220, 0, toEnd(580), 54)
+    Content content (220, 54, toEnd(580), toEnd(54))
+    Inspector inspectorContent (end(360), 54, 360, toEnd(54))
+    Footer footerContent (220, end(52), toEnd(580), 52)
+  }
+}
+
+region CompactLayout "紧凑根布局" (960, 720) {
+  slot Header
+  slot Content
+  slot Footer
+
+  layer Surface {
+    rect canvas (0, 0, 100%, 100%) { fill: C.Canvas }
+    rect header (0, 0, 100%, 52) { fill: C.Paper }
+    rect headerLine (0, 51, 100%, 1) { fill: C.Line }
+  }
+
+  layer Slots {
+    Header headerContent (0, 0, 100%, 52)
+    Content content (0, 52, 100%, toEnd(104))
+    Footer footerContent (0, end(52), 100%, 52)
+  }
+}

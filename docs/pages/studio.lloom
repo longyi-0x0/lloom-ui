@@ -1,6 +1,6 @@
 import { Proof } from "./proof.lloom"
-import { Choice } from "./controls.lloom"
-import { C, Mark } from "./theme.lloom"
+import { Choice } from "../components/controls.lloom"
+import { C, Mark } from "../components/theme.lloom"
 import { Discover, Album, Player, Queue, Library, Likes, Recent, Search } from "./wave.lloom"
 
 /// 把工程级操作留在标题栏。打开详细编辑器之前，只显示页面列表和当前画板。

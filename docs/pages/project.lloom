@@ -1,9 +1,8 @@
-import { TreeMenu } from "./navigation.lloom"
-import { C, Mark } from "./theme.lloom"
+import { TreeMenu } from "../components/navigation.lloom"
+import { C, Mark } from "../components/theme.lloom"
 import { Window, Composer, StageTools } from "./shell.lloom"
 import { Discover, Album, Player, MiniPlayer, Widget, Queue, MiniQueue, Library, Likes, Recent, Search, Record } from "./wave.lloom"
 
-@gallery("Design")
 @behavior("单击选中画板。")
 @behavior("双击进入画布。")
 @behavior("切换分组时按页面路径、平台和空间恢复选择。")

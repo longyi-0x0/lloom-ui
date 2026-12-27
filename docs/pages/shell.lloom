@@ -1,5 +1,5 @@
-import { TreePage, TreeHeader, TreeAdd, PageBranch, PlatformBranch, PagesHeading, PlatformHeading } from "./navigation.lloom"
-import { C, Mark } from "./theme.lloom"
+import { TreePage, TreeHeader, TreeAdd, PageBranch, PlatformBranch, PagesHeading, PlatformHeading } from "../components/navigation.lloom"
+import { C, Mark } from "../components/theme.lloom"
 
 region Window "Design 主窗口" (1440, 900) {
   prop desktopChrome = 1
