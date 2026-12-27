@@ -39,11 +39,16 @@ export interface GalleryOptions {
   footer?: HTMLElement;
   emptyMessage?: GalleryMessage;
   diagnosticsLabel?: string;
+  query?: string;
+  onQueryChange?(query: string): void;
+  loadPreview?(selection: GallerySelection, signal: AbortSignal): Promise<GalleryPreview>;
 }
 
 export interface GalleryView {
   showMessage(message: GalleryMessage, reset?: boolean): void;
   update(catalog: GalleryCatalog, options?: { resetMissingSelection?: boolean }): void;
+  open(hash: string): void;
+  back(): boolean;
   destroy(): void;
 }
 
@@ -128,9 +133,18 @@ export function mountGallery(container: HTMLElement, options: GalleryOptions = {
     return img;
   }
 
-  function stage(preview: GalleryPreview | undefined, label: string, className = "") {
-    if (!preview) return el("div", "stage unavailable " + className, "无法预览");
-    return el("div", "stage " + className, previewImage(preview, label));
+  function stage(component: GalleryComponent, state: GalleryState | undefined, label: string, className = "", comparison = false) {
+    const item = state ?? component;
+    const preview = (comparison ? state?.comparison : undefined) ?? item.preview;
+    const frame = el("div", "stage " + className);
+    if (preview) frame.append(previewImage(preview, label));
+    else if (options.loadPreview && !item.problem && !component.problem) {
+      deferPreview(frame, { component, state }, preview => frame.replaceChildren(previewImage(preview, label)));
+    } else {
+      frame.classList.add("unavailable");
+      frame.textContent = item.problem ?? component.problem ?? "无法预览";
+    }
+    return frame;
   }
 
   const shell = el("div", "shell");
@@ -138,10 +152,12 @@ export function mountGallery(container: HTMLElement, options: GalleryOptions = {
   live.setAttribute("role", "status");
   const search = el("input");
   search.type = "search";
+  search.value = options.query ?? "";
   search.placeholder = "搜索分组、组件或状态";
   search.setAttribute("aria-label", search.placeholder);
   const clear = button(icon("close"), () => {
     search.value = "";
+    options.onQueryChange?.("");
     renderNav();
     search.focus();
   }, "clear");
@@ -163,6 +179,56 @@ export function mountGallery(container: HTMLElement, options: GalleryOptions = {
   let message: GalleryMessage | undefined;
   let currentHash = navigation?.read() || "#";
   let destroyed = false;
+  let loads: AbortController | undefined;
+  let observer: IntersectionObserver | undefined;
+  let running = 0;
+  const pending = new Map<HTMLElement, () => void>();
+  const queue: (() => void)[] = [];
+
+  function drain() {
+    while (!destroyed && running < 3 && queue.length) queue.shift()!();
+  }
+
+  function deferPreview(frame: HTMLElement, selection: GallerySelection, render: (preview: GalleryPreview) => void,
+    eager = false, retryHost?: HTMLElement) {
+    loads ??= new AbortController();
+    const { signal } = loads;
+    function start() {
+      queue.push(() => {
+        running++;
+        frame.setAttribute("aria-busy", "true");
+        frame.textContent = "正在加载预览…";
+        void Promise.resolve().then(() => options.loadPreview!(selection, signal)).then(preview => {
+          if (!signal.aborted) render(preview);
+        }).catch(error => {
+          if (signal.aborted) return;
+          frame.textContent = error instanceof Error ? error.message : String(error);
+          if (retryHost) {
+            const retry = button("重试", () => { retry.remove(); start(); });
+            retryHost.append(retry);
+          }
+        }).finally(() => {
+          frame.removeAttribute("aria-busy");
+          running--;
+          drain();
+        });
+      });
+      drain();
+    }
+    const Observer = document.defaultView?.IntersectionObserver;
+    if (eager || !Observer) { start(); return; }
+    observer ??= new Observer(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const frame = entry.target as HTMLElement;
+        observer?.unobserve(frame);
+        pending.get(frame)?.();
+        pending.delete(frame);
+      }
+    }, { rootMargin: "120px" });
+    pending.set(frame, start);
+    observer.observe(frame);
+  }
   const folded = new Set<string>();
   const expanded = new Set<string>();
   const tab = () => new URLSearchParams(currentHash.slice(1));
@@ -334,10 +400,11 @@ export function mountGallery(container: HTMLElement, options: GalleryOptions = {
   }
 
   function galleryCard(component: GalleryComponent) {
-    const preview = (component.states.find(state => state.default) ?? component.states[0])?.preview ?? component.preview;
+    const state = component.states.find(state => state.default) ?? component.states[0];
+    const preview = state?.preview ?? component.preview;
     const card = link("", route(component), "card");
     const thumb = preview && preview.width <= 32 && preview.height <= 32 ? "thumb thumb-icon" : "thumb";
-    card.append(stage(preview, component.name, thumb));
+    card.append(stage(component, state, component.name, thumb));
     const meta = [componentSize(component),
       component.states.length && component.states.length + " 个状态"].filter(Boolean).join(" · ");
     card.append(el("strong", "", component.name), el("span", "muted", meta || component.id));
@@ -459,7 +526,7 @@ export function mountGallery(container: HTMLElement, options: GalleryOptions = {
       }
     }
     const requested = params.get("view");
-    const source = requested === "source";
+    const source = requested === "source" && Boolean(component.source);
     const preview = requested === "preview";
     const defaultView = available.find(view => view.id === options.defaultView);
     const selected = available.find(view => view.id === requested);
@@ -494,7 +561,7 @@ export function mountGallery(container: HTMLElement, options: GalleryOptions = {
         if (compare && item.preview) label.append(el("span", "muted", dimensions(item.preview.width, item.preview.height)));
         const frame = link("", route(component, item), "state-frame");
         frame.setAttribute("aria-label", "预览" + item.name);
-        frame.append(stage(item.comparison ?? item.preview, item.name));
+        frame.append(stage(component, item, item.name, "", true));
         list.append(el("section", "", label, frame));
       }
       main.append(list);
@@ -514,7 +581,7 @@ export function mountGallery(container: HTMLElement, options: GalleryOptions = {
       link(view.label, { ...routeParams, view: view.id }, "tab" + (active === view ? " active" : "")));
     const tabs = el("div", "tabs",
       ...(defaultView ? [...extensionTabs, previewTab] : [previewTab, ...extensionTabs]),
-      link("源码", { ...routeParams, view: "source" }, "tab" + (source ? " active" : "")));
+      ...(component.source ? [link("源码", { ...routeParams, view: "source" }, "tab" + (source ? " active" : ""))] : []));
     const info = source ? component.path + " / " + component.id : size ?
       size + (preview?.hasPortals ?
         " · 可见范围 " + dimensions(preview.width, preview.height) : "") : "";
@@ -549,8 +616,18 @@ export function mountGallery(container: HTMLElement, options: GalleryOptions = {
         code.scrollTop = first.getBoundingClientRect().top - code.getBoundingClientRect().top - code.clientHeight / 2;
     } else if (summary) {
       renderSummary();
-    } else if (preview) {
-      const frame = stage(preview, title, "full-preview");
+    } else if (preview || (options.loadPreview && !problem)) {
+      const frame = el("div", "stage full-preview");
+      main.append(frame);
+      if (preview) renderPreview(preview, frame);
+      else deferPreview(frame, selection, value => renderPreview(value, frame), true, tools);
+    } else {
+      notice("无法预览 " + title, problem ?? "", catalog.diagnostics.length ?
+        link("查看诊断", { diagnostics: "1" }, "control") : undefined, "warning");
+    }
+
+    function renderPreview(preview: GalleryPreview, frame: HTMLElement) {
+      frame.replaceChildren(previewImage(preview, title));
       const scale = button("原始尺寸", () => {
         const natural = frame.classList.toggle("natural");
         scale.textContent = natural ? "适应画布" : "原始尺寸";
@@ -578,10 +655,6 @@ export function mountGallery(container: HTMLElement, options: GalleryOptions = {
         toggle.setAttribute("aria-pressed", "false");
         tools.append(toggle, reset);
       }
-      main.append(frame);
-    } else {
-      notice("无法预览 " + title, problem ?? "", catalog.diagnostics.length ?
-        link("查看诊断", { diagnostics: "1" }, "control") : undefined, "warning");
     }
   }
 
@@ -589,6 +662,12 @@ export function mountGallery(container: HTMLElement, options: GalleryOptions = {
   let disposeView: (() => void) | undefined;
 
   function clearView() {
+    loads?.abort();
+    loads = undefined;
+    observer?.disconnect();
+    observer = undefined;
+    pending.clear();
+    queue.length = 0;
     activeStack?.destroy();
     activeStack = undefined;
     const cleanup = disposeView;
@@ -635,7 +714,11 @@ export function mountGallery(container: HTMLElement, options: GalleryOptions = {
   }
 
   bindLink(brand, "#");
-  search.addEventListener("input", renderNav);
+  search.addEventListener("input", () => {
+    options.onQueryChange?.(search.value);
+    nav.scrollTop = 0;
+    renderNav();
+  });
   const unsubscribe = navigation?.subscribe(() => {
     const next = navigation.read() || "#";
     if (next !== currentHash) {
@@ -651,6 +734,7 @@ export function mountGallery(container: HTMLElement, options: GalleryOptions = {
       message = next;
       if (reset) {
         search.value = "";
+        options.onQueryChange?.("");
         folded.clear();
         expanded.clear();
         currentHash = "#";
@@ -667,6 +751,19 @@ export function mountGallery(container: HTMLElement, options: GalleryOptions = {
         navigation?.go("#", true);
       }
       navigate();
+    },
+    open: setRoute,
+    back() {
+      const params = tab();
+      if (params.has("view")) params.delete("view");
+      else if (params.has("state")) params.delete("state");
+      else if (params.size) {
+        setRoute("#");
+        return true;
+      }
+      else return false;
+      setRoute(href(params));
+      return true;
     },
     destroy() {
       if (destroyed) return;

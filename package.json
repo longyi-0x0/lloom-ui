@@ -10,7 +10,12 @@
   },
   "dependencies": {
     "@lonyi/lloom-core": "0.13.1",
-    "@lonyi/lloom-renderer-svg": "0.6.6"
+    "@lonyi/lloom-renderer-svg": "0.6.6",
+    "@lonyi/lloom-drawing": "1.0.3",
+    "@lonyi/lloom-editor": "0.4.8",
+    "@lonyi/lloom-project": "0.1.1",
+    "@lonyi/lloom-renderer-canvas": "0.1.3",
+    "@lonyi/lloom-scene": "0.3.1"
   },
   "exports": {
     "./ui.css": "./dist/ui.css",
@@ -74,7 +79,82 @@
         "default": "./dist/browser-gallery.js"
       }
     },
-    "./browser-gallery.css": "./dist/browser-gallery.css"
+    "./browser-gallery.css": "./dist/browser-gallery.css",
+    "./artwork": {
+      "import": {
+        "types": "./dist/artwork.d.ts",
+        "default": "./dist/artwork.js"
+      },
+      "require": {
+        "types": "./dist/artwork.d.cts",
+        "default": "./dist/artwork.cjs"
+      }
+    },
+    "./page-workspace": {
+      "import": {
+        "types": "./dist/page-workspace.d.ts",
+        "default": "./dist/page-workspace.js"
+      },
+      "require": {
+        "types": "./dist/page-workspace.d.cts",
+        "default": "./dist/page-workspace.cjs"
+      }
+    },
+    "./project": {
+      "import": {
+        "types": "./dist/project.d.ts",
+        "default": "./dist/project.js"
+      },
+      "require": {
+        "types": "./dist/project.d.cts",
+        "default": "./dist/project.cjs"
+      }
+    },
+    "./prototype": {
+      "import": {
+        "types": "./dist/prototype.d.ts",
+        "default": "./dist/prototype.js"
+      },
+      "require": {
+        "types": "./dist/prototype.d.cts",
+        "default": "./dist/prototype.cjs"
+      }
+    },
+    "./review": {
+      "import": {
+        "types": "./dist/review.d.ts",
+        "default": "./dist/review.js"
+      },
+      "require": {
+        "types": "./dist/review.d.cts",
+        "default": "./dist/review.cjs"
+      }
+    },
+    "./project.css": "./dist/project.css",
+    "./page-workspace.css": "./dist/page-workspace.css",
+    "./project-overview": {
+      "import": {
+        "types": "./dist/project-overview.d.ts",
+        "default": "./dist/project-overview.js"
+      },
+      "require": {
+        "types": "./dist/project-overview.d.cts",
+        "default": "./dist/project-overview.cjs"
+      }
+    },
+    "./project-overview.css": "./dist/project-overview.css",
+    "./project-tree": {
+      "import": {
+        "types": "./dist/project-tree.d.ts",
+        "default": "./dist/project-tree.js"
+      },
+      "require": {
+        "types": "./dist/project-tree.d.cts",
+        "default": "./dist/project-tree.cjs"
+      }
+    },
+    "./project-tree.css": "./dist/project-tree.css",
+    "./*.lloom": "./docs/*.lloom"
   },
   "files": [
     "dist",
@@ -82,7 +162,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "node scripts/build-package.mjs --root-package --css --entry=preview --entry=stage --entry=orbit --entry=gallery --entry=gallery-catalog --css=gallery --entry=browser-gallery --css=browser-gallery",
+    "build": "node scripts/build-package.mjs --root-package --css --entry=preview --entry=stage --entry=orbit --entry=gallery --entry=gallery-catalog --css=gallery --entry=browser-gallery --css=browser-gallery --entry=artwork --entry=page-workspace --entry=project --entry=prototype --entry=review --css=project --css=page-workspace --entry=project-overview --css=project-overview --entry=project-tree --css=project-tree",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "prepack": "pnpm run build"
   },

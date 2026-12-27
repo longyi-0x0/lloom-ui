@@ -1,0 +1,299 @@
+import { TreePage, TreeHeader, TreeAdd, PageBranch, PlatformBranch, PagesHeading, PlatformHeading } from "./navigation.lloom"
+import { C, Mark } from "./theme.lloom"
+
+region Window "Design 主窗口" (1440, 900) {
+  prop desktopChrome = 1
+  prop projectChrome = 1
+  prop webChrome = 0
+  @behavior("切换右栏标签时保持当前任务运行。")
+  @behavior("新建任务后保留旧会话。")
+  layer Agent {
+    scale Mark brand1 (1101, 16, 21, 21)
+    text (1129, 32) "Agent" { size: 15 weight: 650 color: C.Ink }
+    text (1203, 32) "属性" { size: 14 weight: 500 color: C.Sub }
+    rect (1100, 52, 76, 2) { fill: C.Brand }
+    icon (1312, 16, 20, 20) { name: "add" color: C.Sub strokeWidth: 1.7 }
+    circle (1344, 26, 1.55) { fill: C.Sub }
+    circle (1349, 26, 1.55) { fill: C.Sub }
+    circle (1354, 26, 1.55) { fill: C.Sub }
+  }
+  layer Overview {
+    text (895, 32) "查看流程" { size: 13 weight: 550 color: C.Sub align: center }
+    rect flow (856, 7, 78, 40) { fill: C.Paper opacity: 0 }
+  }
+  @data("同一页面路径只显示一项。")
+  @behavior("新增页面沿用当前目录、平台和空间。")
+  @behavior("名称冲突时提供其他空间或重命名选项。")
+  layer Pages {
+    PagesHeading (3, 52, 214, 568)
+    PageBranch (3, 52, 214, 568)
+  }
+  layer Active {
+    TreePage (13, 258, 194, 32) { label: "正在播放" bg: C.Light }
+  }
+  @data("最近任务按更新时间排序。")
+  @data("运行中和待审阅的任务保留状态标记。")
+  layer Base {
+    rect (0, 0, 1440, 900) { fill: C.Canvas }
+    rect (0, 0, 220, 900) { fill: C.Paper }
+    rect (219, 0, 1, 900) { fill: C.Line }
+    rect (220, 0, 1220, 54) { fill: C.Paper }
+    rect (220, 54, 1220, 1) { fill: C.Line }
+    path "M181 19 h18 v14 h-18 Z M187 19 v14" { fill: none stroke: C.Sub strokeWidth: 1.5 }
+    TreeHeader (3, 52, 214, 568)
+    TreeAdd (181, 156, 26, 26)
+    rect (16, 621, 188, 1) { fill: C.Line }
+    text (19, 638) "最近任务" { size: 13 weight: 600 color: C.Sub }
+    icon (180, 624, 18, 18) { name: "add" color: C.Sub strokeWidth: 1.7 }
+    circle (27, 667, 3.4) { fill: C.Brand }
+    text (43, 672) "探索唱片封面" { size: 14 weight: 500 color: C.Ink }
+    circle (27, 703, 3.4) { fill: C.Muted }
+    text (43, 708) "补齐播放队列" { size: 14 weight: 500 color: C.Sub }
+    circle (27, 739, 3.4) { fill: C.Muted }
+    text (43, 744) "调整搜索结果" { size: 14 weight: 500 color: C.Sub }
+    icon (19, 852, 18, 18) { name: "settings" color: C.Sub strokeWidth: 1.7 }
+    text (47, 867) "设置" { size: 14 weight: 500 color: C.Sub }
+    path "M250 21 l-6 6 6 6 M273 21 l6 6 -6 6" { fill: none stroke: C.Sub strokeWidth: 1.5 opacity: projectChrome }
+    text (305, 32) "Wave" { size: 14 weight: 650 color: C.Ink opacity: projectChrome }
+    path "M355 25 l4 4 l4 -4" { fill: none stroke: C.Sub strokeWidth: 1.5 opacity: projectChrome }
+    icon (946, 17, 18, 18) { name: "undo" color: C.Sub strokeWidth: 1.7 }
+    icon (981, 17, 18, 18) { name: "redo" color: C.Sub strokeWidth: 1.7 }
+    icon (1021, 16, 21, 21) { name: "play" color: C.Ink strokeWidth: 1.7 }
+    path "M1050 24 l4 4 l4 -4" { fill: none stroke: C.Sub strokeWidth: 1.5 }
+    rect (1080, 0, 360, 900) { fill: C.Paper }
+    rect (1080, 0, 1, 900) { fill: C.Line }
+    rect (1080, 54, 360, 1) { fill: C.Line }
+  }
+  layer ByPlatform {
+    PlatformHeading (3, 52, 214, 568)
+    PlatformBranch (3, 52, 214, 568)
+  }
+  layer Back {
+    text (894, 32) "‹ 全景" { size: 13 weight: 550 color: C.Sub align: center }
+    rect overview (856, 7, 78, 40) { fill: C.Paper opacity: 0 }
+  }
+  @behavior("多选时仅展示公共属性。")
+  layer Inspect {
+    scale Mark brand1 (1101, 16, 21, 21)
+    text (1129, 32) "Agent" { size: 15 weight: 600 color: C.Sub }
+    text (1203, 32) "属性" { size: 14 weight: 650 color: C.Ink }
+    rect (1198, 52, 40, 2) { fill: C.Brand }
+    circle (1344, 26, 1.55) { fill: C.Sub }
+    circle (1349, 26, 1.55) { fill: C.Sub }
+    circle (1354, 26, 1.55) { fill: C.Sub }
+  }
+  layer Local {
+    WindowControls (0, 0, 100%, 52) { visible: desktopChrome }
+    text (135, 867) "登录" { size: 14 weight: 600 color: C.Brand opacity: desktopChrome }
+    text (389, 32) "本地工程" { size: 13 color: C.Sub opacity: desktopChrome }
+    text (20, 32) "lloom Design" { size: 15 weight: 700 color: C.Ink opacity: webChrome }
+    text (389, 32) "已同步到云端" { size: 13 color: C.Green opacity: webChrome }
+    text (135, 867) "林夏  ▾" { size: 14 weight: 600 color: C.Ink opacity: webChrome }
+  }
+  layer Online {
+    WindowControls (0, 0, 100%, 52)
+    text (135, 867) "林夏  ▾" { size: 14 weight: 600 color: C.Ink }
+    text (389, 32) "本地工程" { size: 13 color: C.Sub }
+  }
+  layer Cloud {
+    text (20, 32) "lloom Design" { size: 15 weight: 700 color: C.Ink }
+    text (135, 867) "林夏  ▾" { size: 14 weight: 600 color: C.Ink }
+    icon (382, 19, 16, 16) { name: "check" color: C.Green }
+    text (403, 32) "已同步到云端" { size: 13 color: C.Green }
+  }
+  layer Events {
+    scale Mark brand (1101, 16, 21, 21)
+    text (1129, 32) "Agent" { size: 15 weight: 600 color: C.Sub }
+    text (1203, 32) "属性" { size: 14 weight: 500 color: C.Sub }
+    text (1272, 32) "交互" { size: 14 weight: 650 color: C.Ink }
+    rect (1266, 52, 40, 2) { fill: C.Brand }
+  }
+  layer EventTab {
+    text events (1272, 32) "交互" { size: 14 weight: 500 color: C.Sub }
+  }
+  on click EventTab.events -> editEvents
+  on click Overview.flow -> openFlow
+  on click Back.overview -> openOverview
+  state PageInspect "画布属性" { Base Local Pages Active Back Inspect EventTab }
+  state Events "编辑交互" { Base Local Pages Active Back Events }
+  state EventFlow "流程连线" { Base Local Pages Back Events }
+  state CloudFlow { Base Cloud Pages Back Agent }
+  state CloudOverview "云端全景" { Base Cloud Pages Overview Agent }
+  state CloudDesign "云端画布" { Base Cloud Pages Active Back Agent }
+  state SignedIn "登录后的本地画布" { Base Online Pages Active Back Agent }
+  state Overview "工程全景" { Base Local Pages Overview Agent EventTab }
+  state Platform "平台分组" { Base Local ByPlatform Overview Agent EventTab }
+  state Design "设计任务" { Base Local Pages Active Back Agent EventTab }
+  state Inspect "手动调整" { Base Local Pages Active Back Inspect EventTab }
+  state Flow "页面流程" { Base Local Pages Back Agent EventTab }
+}
+
+@behavior("悬停引用标签时高亮对应对象。")
+@behavior("提交后切换页面不改变已提交的目标。")
+region Composer "任务输入框" (320, 128) {
+  prop model = "我的模型"
+  prop hint = "告诉 Design 你想改什么"
+  prop scope = "当前画板"
+  layer Body {
+    rect (0, 2, 320, 126) { fill: #20202d radius: 14 opacity: 0.05 }
+    rect (0, 0, 320, 125) { fill: C.Paper radius: 14 stroke: #d5d4de }
+    rect (12, 12, 136, 24) { fill: C.Light radius: 6 }
+    text (22, 29) scope { size: 12 weight: 600 color: C.Brand }
+    path "M129 22 l4 4 l4 -4" { fill: none stroke: C.Brand strokeWidth: 1.5 }
+    text (14, 62) hint { size: 14 weight: 500 color: C.Muted }
+    icon (13, 89, 20, 20) { name: "add" color: C.Sub strokeWidth: 1.7 }
+    text (46, 104) "设计" { size: 13 weight: 600 color: C.Ink }
+    path "M81 97 l4 4 l4 -4" { fill: none stroke: C.Sub strokeWidth: 1.5 }
+    text (200, 104) model { size: 13 weight: 600 color: C.Sub align: center }
+    path "M249 97 l4 4 l4 -4" { fill: none stroke: C.Sub strokeWidth: 1.5 }
+    circle (295, 99, 16) { fill: C.Ink }
+    path "M295 106 v-14 m-6 6 l6 -6 6 6" { fill: none stroke: C.Paper strokeWidth: 1.8 }
+  }
+}
+
+@a11y("按住空格拖动可平移画布。")
+@behavior("滚轮平移画布。")
+@behavior("以指针位置为缩放中心。")
+@a11y("Esc 依次退出输入、批注、选区和当前子视图。")
+region StageTools "画布工具" (860, 52) {
+  prop zoom = "90%"
+  layer Tools {
+    rect (327, 2, 206, 38) { fill: C.Paper radius: 10 stroke: C.Line }
+    rect (333, 7, 30, 28) { fill: C.Light radius: 6 }
+    path "M342 13 l13 9 -6 1 -3 6 Z" { fill: C.Brand stroke: C.Brand strokeWidth: 1.25 }
+    path "M380 21 v-3 a2 2 0 0 1 4 0 v3 v-7 a2 2 0 0 1 4 0 v6 v-4 a2 2 0 0 1 4 0 v5 v-2 a2 2 0 0 1 4 0 v5 l-3 5 h-9 l-6 -6 q-1 -3 2 -2 l3 2" { fill: none stroke: C.Sub strokeWidth: 1.25 }
+    path "M419 15 h15 v11 h-8 l-4 4 v-4 h-3 Z" { fill: none stroke: C.Sub strokeWidth: 1.5 }
+    rect (452, 11, 1, 20) { fill: C.Line }
+    text (470, 26) "手动编辑" { size: 13 weight: 600 color: C.Sub }
+    rect (713, 4, 120, 34) { fill: C.Paper radius: 8 stroke: C.Line }
+    text (773, 26) "" { size: 14 weight: 600 color: C.Ink align: center }
+    text (773, 26) zoom { size: 13 weight: 600 color: C.Ink align: center }
+    path "M725 21 h10 M810 21 h10 M815 16 v10" { fill: none stroke: C.Sub strokeWidth: 1.5 }
+  }
+}
+
+region StateTick "状态刻度" (31, 14) {
+  prop label = ""
+
+  layer Control {
+    rect target (0, 0, 31, 14) { fill: C.Canvas opacity: 0 }
+    rect (5, 6, 9, 2) { fill: #9996a4 radius: 1 }
+  }
+  portal Hint (34, -10, 100, 34) {
+    rect (0.5, 0.5, 99, 32) { fill: C.Paper stroke: C.Line radius: 8 }
+    text (11, 21) label { size: 13 weight: 550 color: C.Ink }
+  }
+
+  default state Idle { Control }
+  state Hovered { Control Hint }
+
+  @setState("Hovered")
+  on pointerEnter Control.target in Idle -> showLabel
+  @setState("Idle")
+  on pointerLeave Control.target in Hovered -> hideLabel
+  on click -> press
+}
+
+/// 沿用 Codex 全局画布的状态刻度，包括悬停名称、点击区和选中标记。
+@data("刻度按当前画板的状态声明顺序排列，无具名状态时只显示普通图层的刻度。")
+@behavior("选择刻度后保留当前观察方式。")
+region CanvasStateRail "页面状态刻度" (31, 42) {
+  layer States {
+    StateTick playing (0, 0, 31, 14) { label: "播放中" }
+    StateTick paused (0, 14, 31, 14) { label: "暂停" }
+    StateTick loading (0, 28, 31, 14) { label: "缓冲中" }
+  }
+  layer Ordinary {
+    StateTick combined (0, 0, 31, 14) { label: "普通图层" }
+  }
+  layer Playing {
+    rect (5, 6, 20, 2) { fill: C.Brand radius: 1 }
+  }
+  layer Paused {
+    rect (5, 20, 20, 2) { fill: C.Brand radius: 1 }
+  }
+  layer Loading {
+    rect (5, 34, 20, 2) { fill: C.Brand radius: 1 }
+  }
+  default state Playing { States Playing }
+  state Paused { States Paused }
+  state Loading { States Loading }
+  state Ordinary { Ordinary Playing }
+  on press States.playing -> selectPlaying
+  on press States.paused -> selectPaused
+  on press States.loading -> selectLoading
+}
+
+/// 画板内部的观察方式。工程导航留在窗口顶栏。
+@behavior("切换观察方式时保留当前画板、视口、预览状态和仍有效的选区。")
+@a11y("以可见焦点和选中状态区分当前模式。")
+region PageViewTools "画布视图" (232, 34) {
+  layer Base {
+    rect (0, 0, 90, 34) { fill: C.Paper radius: 8 stroke: C.Line }
+    rect (100, 0, 132, 34) { fill: C.Field radius: 8 stroke: C.Line }
+  }
+  layer Top {
+    rect (103, 3, 65, 28) { fill: C.Paper radius: 6 stroke: C.Line }
+  }
+  layer Depth {
+    rect (168, 3, 61, 28) { fill: C.Paper radius: 6 stroke: C.Line }
+  }
+  layer Diagram {
+    rect (0, 0, 90, 34) { fill: C.Light radius: 8 stroke: C.Brand }
+  }
+  layer Actions {
+    text (45, 22) "状态机" { size: 13 weight: 600 color: C.Brand align: center }
+    text (135, 22) "俯瞰" { size: 13 weight: 600 color: C.Ink align: center }
+    text (199, 22) "3D" { size: 13 weight: 600 color: C.Ink align: center }
+    rect machine (0, 0, 90, 34) { fill: C.Paper opacity: 0 }
+    rect overhead (100, 0, 67, 34) { fill: C.Paper opacity: 0 }
+    rect spatial (167, 0, 65, 34) { fill: C.Paper opacity: 0 }
+  }
+  default state Overhead { Base Top Actions }
+  state Spatial { Base Depth Actions }
+  state Machine { Base Diagram Actions }
+  on click Actions.overhead -> showOverhead
+  on click Actions.spatial -> showSpatial
+  on click Actions.machine -> showMachine
+  on click Actions.machine in Machine -> showOverhead
+}
+
+@behavior("仅在多个视口时显示视口选择器。")
+@behavior("切换空间优先保留同名状态。")
+region Context "当前画板" (860, 58) {
+  prop title = "正在播放"
+  prop stage = "播放中"
+  layer Header {
+    text (26, 36) title { size: 16 weight: 650 color: C.Ink }
+    text (131, 36) "桌面端 / 主窗口    360 × 720" { size: 13 weight: 500 color: C.Sub }
+    path "M316 29 l4 4 l4 -4" { fill: none stroke: C.Sub strokeWidth: 1.5 }
+    rect (642, 10, 191, 34) { fill: C.Paper radius: 8 stroke: C.Line }
+    text (658, 32) stage { size: 13 weight: 600 color: C.Ink }
+    path "M714 25 l4 4 l4 -4" { fill: none stroke: C.Sub strokeWidth: 1.5 }
+    rect (739, 17, 1, 20) { fill: C.Line }
+    text (754, 32) "状态对照" { size: 13 weight: 600 color: C.Sub }
+  }
+}
+
+/// 原生窗口控件仅作宿主示意，统一保留左右两侧的操作空间。
+@!desktop("macOS")
+region WindowControls (1440, 52) {
+  prop visible = 1
+  prop ink = #515766
+  layer Controls {
+    circle (22, 50%, 6) { fill: #ff6259 opacity: visible }
+    circle (42, 50%, 6) { fill: #ffbe35 opacity: visible }
+    circle (62, 50%, 6) { fill: #29c841 opacity: visible }
+  }
+}
+
+@!desktop("Windows")
+region WindowControls (1440, 52) {
+  prop visible = 1
+  prop ink = #515766
+  layer Controls {
+    rect (end(61), center, 10, 1) { fill: ink opacity: visible }
+    rect (end(36), center, 10, 10) { fill: none stroke: ink opacity: visible }
+    icon (end(9), center, 14, 14) { name: "close" color: ink strokeWidth: 1.5 opacity: visible }
+  }
+}

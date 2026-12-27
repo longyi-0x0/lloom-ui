@@ -1,6 +1,6 @@
 # @lonyi/lloom-ui
 
-供浏览器和 VS Code Webview 组合使用的 lloom 预览组件。包提供 ESM、CommonJS、TypeScript 类型和 `@lonyi/lloom-ui/ui.css`。
+为 Design、VS Code 和 Codex 提供画廊、工程视图和预览组件。包提供 ESM、CommonJS、TypeScript 类型和组件样式。
 
 ```sh
 npm install @lonyi/lloom-ui
@@ -34,6 +34,8 @@ if (preview.stack) {
 ## 组件画廊
 
 `@lonyi/lloom-ui/gallery-catalog` 可在 Node 和浏览器中使用。宿主读取文件并提供以项目根目录为基准、用 `/` 分隔的路径。扫描器只处理 .lloom 文件，解析相对导入，并收集带 @gallery 的 Region。文件读取错误可通过第二个参数传入，与解析诊断一起返回。
+
+单文件查看器可用 `buildFileCatalog(path, source, options)` 收录当前文件的所有 Region，并传入宿主的导入和尺寸解析器。宿主也可先传目录索引，再用 `loadPreview` 请求进入可见区域的预览。
 
 ~~~ts
 import { scanProject } from "@lonyi/lloom-ui/gallery-catalog";
@@ -80,9 +82,13 @@ const implementation: GalleryExtensionView = {
 
 浏览器应用也可通过 `@lonyi/lloom-ui/browser-gallery` 使用带 URL 和浏览历史的画廊入口，并导入 `@lonyi/lloom-ui/browser-gallery.css`。
 
+## 工程与画布
+
+`@lonyi/lloom-ui/project` 导出 `mountProject`，接收工程文件、配置及宿主回调。宿主通过回调提供打开目录、写入配置、跳转源码和进入画廊等操作。`project-tree`、`project-overview` 和 `page-workspace` 也可以单独挂载。导入同名 CSS 子路径可获取组件样式。
+
 ## lloom 设计稿
 
-在支持 npm 子路径导入的 lloom 宿主里，可以引用包内的编辑器、画廊和发布面板设计稿。应用的页面入口和运行时布局由各宿主维护。
+包内的 [设计稿](docs/) 对应共用的画廊、工程导航和页面工作区，也包含 Wave 和发布面板示例。[工作区走查](docs/workspace.md)记录共用画布的状态、图层、3D 和状态机路径。应用入口和视口由各宿主维护。支持 npm 子路径导入的 lloom 宿主可直接引用这些稿件。
 
 ```lloom
 import { Editor } from "@lonyi/lloom-ui/editor.lloom"

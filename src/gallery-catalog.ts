@@ -133,24 +133,99 @@ export function scanProject(files: readonly GalleryFile[], readErrors: readonly 
       }
       if (!group && !options.include?.(region, path)) continue;
       const doc = documents?.get(region.id);
-      const condition = region.annotations?.find(item => item.conditional);
-      if (condition && doc && !doc.annotations?.some(item => item.conditional &&
-        item.name === condition.name && item.argument === condition.argument)) continue;
+      if (!activeDeclaration(region, doc)) continue;
       const result = buildRegionPreview(source, region, doc, problem);
       const component: GalleryComponent = { ...result.component, path, group: group ?? [] };
       diagnostics.push(...result.diagnostics.map(issue => ({ path, ...issue })));
-      if (doc) {
-        if (component.states.length === 2 && component.states.every(state => state.preview) &&
-            component.states.some(state => state.preview?.hasPortals)) {
-          const { bounds: [, , width, height], markups } =
-            stackedFrames(doc, component.states.map(state => resolveStateLayers(doc, state.id)!));
-          component.states.forEach((state, index) => {
-            state.comparison = { width, height, markup: markups[index] };
-          });
-        }
-      }
+      setComparison(component, doc);
       components.push(component);
     }
+  }
+  return { components, diagnostics };
+}
+
+function activeDeclaration(region: SourceRegion, document?: Document) {
+  const condition = region.annotations?.find(item => item.conditional);
+  return !condition || !document || document.annotations?.some(item => item.conditional &&
+    item.name === condition.name && item.argument === condition.argument);
+}
+
+function setComparison(component: GalleryComponent, document?: Document) {
+  if (!document || component.states.length !== 2 || !component.states.every(state => state.preview) ||
+      !component.states.some(state => state.preview?.hasPortals)) return;
+  const { bounds: [, , width, height], markups } =
+    stackedFrames(document, component.states.map(state => resolveStateLayers(document, state.id)!));
+  component.states.forEach((state, index) => {
+    state.comparison = { width, height, markup: markups[index] };
+  });
+}
+
+function regionLine(source: string, start: number, definition: string) {
+  // readSourceRegions also includes the leading doc comments and annotations.
+  const tokens = /\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|"""[\s\S]*?"""|"(?:\\.|[^"\\])*"|[\p{L}_][\p{L}\p{N}_-]*|[@()]/gu;
+  let previous;
+  for (const match of definition.matchAll(tokens)) {
+    const [token] = match;
+    if (token.startsWith("//") || token.startsWith("/*")) continue;
+    if (token === "region" && previous !== "@") return lineAt(source, start + match.index!);
+    previous = token;
+  }
+  return lineAt(source, start);
+}
+
+function diagnosticLine(source: string, regions: SourceRegion[] | undefined, message: string) {
+  if (!regions) {
+    const match = message.match(/^第(\d+)行第\d+列：/);
+    return match ? Number(match[1]) : undefined;
+  }
+
+  const missing = message.match(/^无法解析导入 (.+)$/);
+  if (!missing) return;
+  for (const match of source.matchAll(/^[ \t]*import\s+\{[^}]*\}\s*from\s*("(?:\\.|[^"\\])*")/gm)) {
+    if (match[1] === JSON.stringify(missing[1])) return lineAt(source, match.index);
+  }
+}
+
+export function buildFileCatalog(path: string, source: string, options?: DocumentOptions): GalleryCatalog {
+  const diagnostics: GalleryDiagnostic[] = [];
+  const sizeProblems = new Map<string, string>();
+  let regions: SourceRegion[] | undefined;
+  let documents: Map<string, Document> | undefined;
+  let problem: string | undefined;
+
+  try {
+    regions = readSourceRegions(source);
+    const parsed = readDocuments(source, {
+      ...options,
+      onRegionSizeError(error, moduleId) {
+        const location = error.message.match(/^第(\d+)行：([^ ]+)/);
+        const local = !moduleId || moduleId === options?.id || moduleId === path;
+        diagnostics.push({ path: local ? path : moduleId,
+          line: location ? Number(location[1]) : undefined, message: error.message });
+        if (local && location) sizeProblems.set(location[2], error.message);
+      },
+    });
+    documents = new Map(parsed.map(document => [document.id, document]));
+  } catch (error) {
+    problem = messageOf(error);
+    diagnostics.push({ path, line: diagnosticLine(source, regions, problem), message: problem });
+  }
+
+
+  const components: GalleryComponent[] = [];
+  const seen = new Set<string>();
+  for (const region of regions ?? []) {
+    const document = documents?.get(region.id);
+    if (!activeDeclaration(region, document) || seen.has(region.id)) continue;
+    seen.add(region.id);
+    let group: string[] = [];
+    try { group = parseGalleryAnnotation(region) ?? []; }
+    catch (error) { diagnostics.push({ path, line: lineAt(source, region.range[0]), message: messageOf(error) }); }
+    const result = buildRegionPreview(source, region, document, sizeProblems.get(region.id) ?? problem);
+    diagnostics.push(...result.diagnostics.map(issue => ({ path, ...issue })));
+    const component = { ...result.component, path, group };
+    setComparison(component, document);
+    components.push(component);
   }
   return { components, diagnostics };
 }

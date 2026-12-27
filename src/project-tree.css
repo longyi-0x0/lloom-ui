@@ -1,0 +1,16 @@
+.application-nav { min-height: 0; overflow: auto; padding: 6px 0; }
+.application-nav h2 { margin: 7px 4px 16px; color: var(--project-muted); font-size: 13px; }
+.application-nav details { margin-bottom: 12px; }
+.application-nav summary { padding: 5px 4px; font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
+.application-nav summary small { float: right; color: var(--project-muted); font-weight: 400; }
+.application-nav button { width: 100%; min-height: 34px; padding: 6px 8px; text-align: start; overflow-wrap: anywhere; }
+.application-nav button::before { display: inline-block; margin-inline: 4px 12px; content: "▯"; color: var(--project-muted); }
+.application-nav details button { padding-inline-start: 20px; }
+.application-nav button[aria-pressed="true"] { color: var(--project-accent); font-weight: 600; }
+.application-platforms details { margin-bottom: 0; }
+.application-platforms summary { min-height: 34px; padding-block: 7px; cursor: pointer; }
+.application-platforms details > details { margin-inline-start: 18px; }
+.application-platforms details > details > summary { font-weight: 500; }
+.application-platforms details button { padding-inline-start: 16px; }
+.application-platforms .application-single-space small { float: right; margin-inline-start: 8px; font-size: 12px; }
+.application-platforms button[aria-pressed="true"] { background: var(--project-tint); }
