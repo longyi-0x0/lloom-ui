@@ -2,6 +2,8 @@ import { compileDrawing, createDrawingCompiler, type DisplayList, type Rect } fr
 import { createCanvasRenderer } from "@lonyi/lloom-renderer-canvas";
 import { renderScene } from "@lonyi/lloom-renderer-svg";
 import type { Scene } from "@lonyi/lloom-scene";
+import { artworkFont, svgImageUrl } from "./artwork-text.js";
+export { artworkTextBounds } from "./artwork-text.js";
 
 export function mountArtwork(parent: HTMLElement, options: {
   contain?: boolean;
@@ -58,6 +60,7 @@ export function mountArtwork(parent: HTMLElement, options: {
       const scale = Math.min(width / box[2], height / box[3]);
       const artwork = options.decorate?.(drawing, scale) ?? drawing;
       renderer.render(artwork, {
+        fontFamily: artwork.font ? undefined : artworkFont,
         width: options.contain ? box[2] * scale : pixelWidth / pixelRatio,
         height: options.contain ? box[3] * scale : pixelHeight / pixelRatio,
         pixelRatio,
@@ -69,7 +72,7 @@ export function mountArtwork(parent: HTMLElement, options: {
     } catch (error) {
       try {
         const markup = legacy?.() ?? renderScene(scene, box);
-        fallback.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(markup.toWellFormed());
+        fallback.src = svgImageUrl(markup);
       } catch (fallbackError) {
         options.onError?.(fallbackError instanceof Error ? fallbackError : new Error(String(fallbackError)));
         return;

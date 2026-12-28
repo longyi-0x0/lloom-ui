@@ -131,9 +131,14 @@ export function mountSceneLayers(parent: HTMLElement | DocumentFragment, scene: 
 
   function objects(parent: HTMLElement, children: SceneNode[], plane: string) {
     for (const node of [...children].reverse()) {
-      const name = node.id.split(".").at(-1)!;
-      const label = node.type === "instance" ? "◇ " + name + " · " + node.region.split(".").at(-1) : name;
-      row(parent, node.id, label, () => options.select(node.id, plane));
+      const raw = node.id.split(".").at(-1)!;
+      const name = decodeURIComponent(raw);
+      const text = node.type === "text" ? node.content : node.type === "textBox" ? node.lines.map(line => line.text).join(" ") : "";
+      const types = { rect: "矩形", circle: "圆形", group: "编组", path: "路径", connector: "连线", icon: "图标", svg: "SVG" };
+      const label = node.type === "instance" ? "◇ " + name + " · " + node.region :
+        text ? "T   " + text : raw.startsWith("@") ? (types[node.type as keyof typeof types] ?? node.type) + " " + name.slice(1) : name;
+      const control = row(parent, node.id, label, () => options.select(node.id, plane));
+      control.title = label + " · " + node.id;
       if (node.type === "group") {
         const nested = append(parent, "div");
         nested.className = "page-layer-objects";

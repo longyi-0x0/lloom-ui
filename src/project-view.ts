@@ -1,7 +1,7 @@
 import { renderProjectTree } from "./project-tree.js";
 import { mountBoardCard, mountBoardGroups } from "./project-overview.js";
-import { compileScene, createSceneIndex, type Scene, type SceneNode } from "@lonyi/lloom-scene";
-import { mountArtwork } from "./artwork.js";
+import { compileScene, createSceneIndex, transformRect, type Scene, type SceneNode } from "@lonyi/lloom-scene";
+import { artworkTextBounds, mountArtwork } from "./artwork.js";
 import { part, readSourceRegions, resolveEvents, resolveStateId, type Rectangle, type ResolvedEvent } from "@lonyi/lloom-core";
 import { createPrototype } from "./prototype.js";
 import { projectSpacePath, type ProjectSurface } from "@lonyi/lloom-project";
@@ -49,6 +49,7 @@ export interface ProjectGallerySelection {
 
 export interface ProjectHost {
   saveStatus?: () => string;
+  downloads?: () => { path: string; download(): void }[];
   createPage?: (path: string, source: string) => Promise<void>;
   openProject?: () => void;
   gallery?: (input: {
@@ -56,7 +57,7 @@ export interface ProjectHost {
     selection?: ProjectGallerySelection; from: HTMLElement;
   }) => void;
   configure: (project: { files: ProjectFiles; config: string; apply: (files: ProjectFiles, config: string) => void }) => ProjectAction;
-  source: (board: ArtboardContent, state: string, layer?: string) => ProjectAction & { disabled?: boolean };
+  source: (board: ArtboardContent, state: string, layer?: string, object?: string) => ProjectAction & { disabled?: boolean };
 }
 
 export function mountProject(root: HTMLElement, files: ProjectFiles, config: string, host: ProjectHost) {
@@ -67,6 +68,8 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
   let showHost = true;
   let overviewScroll = { top: 0, left: 0 };
   let navigationScroll = 0;
+  let layerScroll = 0;
+  let showLayers = true;
   let opened: OpenBoard | undefined;
   let origin: string | undefined;
   let pageView: PageView = "overhead";
@@ -97,21 +100,28 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
   const focus = (key: string | undefined) => {
     if (key) view.querySelector<HTMLElement>(`[data-board-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
   };
-  function open(board: Artboard, mode: OpenBoard["mode"], key: string) {
-    const previousState = opened?.board.page === board.page ? opened.state : undefined;
+  function open(board: Artboard, mode: OpenBoard["mode"], key: string, created?: ArtboardContent) {
+    const previousState = !created && opened?.board.page === board.page ? opened.state : undefined;
     origin = key;
     selectedBoard = board;
     flow = false;
-    const state = previousState === undefined ? initialBoardState(board) : contentState(board, previousState);
-    opened = { board, mode, state };
+    const state = created ? resolveStateId(created.document) ?? "" :
+      previousState === undefined ? initialBoardState(board) : contentState(board, previousState);
+    opened = { board, mode, state, area: created?.name };
     if (!previousState) safe = false;
     if (!previousState) chrome = showHost;
     resetLayers();
+    if (created) {
+      pageView = "overhead";
+      selectedLayer = visibleLayers(created.document, state)[0]?.id;
+    }
     render();
     view.querySelector<HTMLElement>(".project-back")?.focus({ preventScroll: true });
   }
   function resetLayers() {
     expanded.clear();
+    showLayers = true;
+    layerScroll = 0;
     selectedLayer = undefined;
     selectedObject = undefined;
     graphScope = undefined;
@@ -158,7 +168,12 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
     config = draft;
   }
 
-  function refresh(nextFiles: ProjectFiles, draft: string) {
+  function refresh(nextFiles: ProjectFiles, draft: string, selection?: { layer: string; target?: string }) {
+    if (selection) {
+      selectedLayer = selection.layer;
+      selectedObject = selection.target;
+      if (selectedObject) expanded.add(selectedObject.split(".").slice(0, 2).join("."));
+    }
     replaceIndex(nextFiles, draft);
     const updated = (board?: Artboard) => board && index.boards.find(other => sameBoard(board, other));
     selectedBoard = updated(selectedBoard);
@@ -179,17 +194,49 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
     render();
   }
 
-  function render() {
+  function render(keepNavigation = false) {
+    const reopen = keepNavigation && !!view.querySelector(".application-rail.is-open");
     renderRevision++;
     for (const item of artwork.splice(0)) item.destroy();
     const nav = view.querySelector(".application-nav");
-    if (nav) navigationScroll = nav.scrollTop;
+    if (nav && !nav.hasAttribute("hidden")) navigationScroll = nav.scrollTop;
+    const tree = view.querySelector(".application-rail .page-layer-tree:not([hidden])");
+    if (tree && opened && selectedLayer) layerScroll = tree.scrollTop;
     view.replaceChildren();
     if (running) renderRuntime(running);
     else {
       renderApplicationShell();
       if (opened) renderPreview(opened);
       else renderApplicationOverview();
+      const toolbar = view.querySelector<HTMLElement>(".page-workspace-chrome, .application-workspace > header")!;
+      const rail = view.querySelector<HTMLElement>(".application-rail")!;
+      const menu = action(toolbar, "☰", () => {
+        rail.classList.add("is-open");
+        shade.hidden = false;
+        menu.setAttribute("aria-expanded", "true");
+        (rail.querySelector<HTMLElement>('[aria-pressed="true"][data-layer-node]') ??
+          rail.querySelector<HTMLElement>("select"))?.focus({ preventScroll: true });
+      });
+      menu.className = "application-menu";
+      menu.setAttribute("aria-label", "项目导航");
+      menu.setAttribute("aria-expanded", "false");
+      toolbar.prepend(menu);
+      const shade = action(view, "", () => {
+        rail.classList.remove("is-open");
+        shade.hidden = true;
+        menu.setAttribute("aria-expanded", "false");
+        menu.focus();
+      });
+      shade.className = "application-shade";
+      shade.setAttribute("aria-label", "收起项目导航");
+      shade.hidden = true;
+      if (reopen) menu.click();
+      rail.onkeydown = event => {
+        if (event.key === "Escape" && !shade.hidden) {
+          event.stopPropagation();
+          shade.click();
+        }
+      };
     }
   }
 
@@ -206,7 +253,7 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
     rail.className = "application-rail";
     const brand = append(rail, "header");
     brand.className = "application-brand";
-    const mark = append(brand, "span", "▮▮▮");
+    const mark = append(brand, "span");
     mark.className = "application-mark";
     mark.setAttribute("aria-hidden", "true");
     const name = append(brand, "strong", index.config.name);
@@ -222,10 +269,12 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
       navigationScroll = 0;
       rail.querySelector("nav")?.scrollTo(0, 0);
       if (!opened && !flow && selectedBoard) revealBoard(selectedBoard);
-      else render();
+      else render(true);
       view.querySelector<HTMLSelectElement>(".application-brand select")?.focus();
     };
-    const search = append(rail, "input");
+    const tools = append(rail, "div");
+    tools.className = "application-rail-tools";
+    const search = append(tools, "input");
     search.type = "search";
     search.className = "application-search";
     search.placeholder = grouping === "page" ? "搜索页面" : "搜索平台、空间或页面";
@@ -246,12 +295,13 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
         space: board => index.spaces.get(board.space),
         key: board => board.space,
         select(board, button) {
-          if (opened) open(board, "preview", boardKey(board, "preview"));
-          else if (flow) {
-            flowSpace = board.space;
-            selectedBoard = board;
-            render();
-          } else revealBoard(board);
+          if (!flow) {
+            open(board, "preview", boardKey(board, "preview"));
+            return;
+          }
+          flowSpace = board.space;
+          selectedBoard = board;
+          render();
           view.querySelector<HTMLElement>(`[data-navigation="${CSS.escape(button.dataset.navigation!)}"]`)?.focus({ preventScroll: true });
         },
       });
@@ -352,16 +402,46 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
 
   function revealBoard(board: Artboard) {
     selectedBoard = board;
-    render();
+    render(true);
     view.querySelector<HTMLElement>(`[data-board-key="${CSS.escape(boardKey(board, "preview"))}"]`)
       ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+
+  function mountSaveStatus(status: HTMLElement) {
+    const files = host.downloads?.() ?? [];
+    status.replaceChildren();
+    if (!files.length) {
+      status.textContent = host.saveStatus?.() ?? "";
+      return;
+    }
+    const trigger = action(status, files.length + " 个文件待下载", () => {
+      const dialog = mountDialog("下载修改");
+      append(dialog, "p", "下载后请将文件放回工程中的对应位置。");
+      for (const file of files) {
+        const row = append(dialog, "div");
+        row.className = "project-download-row";
+        append(row, "span", file.path);
+        const save = action(row, "下载", () => {
+          file.download();
+          save.textContent = "已下载";
+          save.disabled = true;
+          mountSaveStatus(status);
+          if (!host.downloads?.().length) dialog.close();
+        });
+      }
+      dialog.showModal();
+    });
+    trigger.className = "application-download";
   }
 
   function mountRunButton(parent: HTMLElement) {
     const controls = append(parent, "div");
     controls.className = "application-run-controls";
-    const status = host.saveStatus?.();
-    if (status) append(controls, "span", status);
+    if (host.downloads || host.saveStatus) {
+      const status = append(controls, "div");
+      status.className = "application-save-status";
+      mountSaveStatus(status);
+    }
     if (!opened && (flow || flowSpaces().length)) {
       const toggle = action(controls, flow ? "‹ 全景" : "查看流程", () => {
         flow = !flow;
@@ -371,7 +451,7 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
       });
       toggle.className = "application-flow-action";
     }
-    const run = action(controls, "▶  运行", () => mountLaunch());
+    const run = action(controls, "运行", () => mountLaunch());
     run.className = "application-run";
     run.disabled = !index.boards.length;
   }
@@ -411,7 +491,7 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
     const available = flowSpaces();
     if (!available.includes(flowSpace)) flowSpace = available[0] ?? "";
     const pages = [...new Set(index.boards.map(board => board.page))];
-    append(title, "h1", flow ? "流程" : index.config.name);
+    append(title, "h1", flow ? "页面流程" : "画板总览");
     if (flow) {
       const select = append(title, "select");
       select.setAttribute("aria-label", "流程平台与空间");
@@ -449,6 +529,10 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
     if (index.boards.some(board => hasHost(index.spaces.get(board.space)?.definition))) {
       mountHostSwitch(dock, showHost, value => { showHost = value; });
     }
+    const selection = append(dock, "div");
+    selection.className = "application-board-selection";
+    selection.setAttribute("aria-live", "polite");
+    updateBoardSelection();
     const zoomControls = append(dock, "div");
     zoomControls.className = "application-zoom";
     for (const [label, name, change] of [["−", "缩小", -0.1], ["＋", "放大", 0.1], ["⛶", "重置缩放", 0]] as const) {
@@ -463,6 +547,20 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
     mountDiagnostics(section);
   }
 
+  function updateBoardSelection() {
+    const controls = view.querySelector<HTMLElement>(".application-board-selection");
+    if (!controls) return;
+    controls.replaceChildren();
+    const board = selectedBoard;
+    if (!board) {
+      if (index.boards.length) append(controls, "span", "单击选中画板，双击打开");
+      return;
+    }
+    append(controls, "strong", pageName(board.page));
+    append(controls, "span", cardSpace(board.space) + " · " + board.document.width + " × " + board.document.height);
+    action(controls, "打开画板", () => open(board, "preview", boardKey(board, "preview")));
+  }
+
   function renderBoardCard(parent: HTMLElement, board: Artboard, label: string) {
     const key = boardKey(board, "preview");
     const device = index.spaces.get(board.space)?.definition;
@@ -475,10 +573,14 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
       open: () => open(board, "preview", key),
       select(card) {
         selectedBoard = board;
+        updateBoardSelection();
         for (const button of view.querySelectorAll(".application-board")) button.setAttribute("aria-pressed", String(button === card));
         for (const button of view.querySelectorAll<HTMLElement>("[data-navigation]")) {
           const [page, space] = JSON.parse(button.dataset.navigation!);
-          button.setAttribute("aria-pressed", String(page === board.page && (space === null || space === board.space)));
+          const current = page === board.page && (space === null || space === board.space);
+          button.setAttribute("aria-pressed", String(current));
+          if (current) button.setAttribute("aria-current", "page");
+          else button.removeAttribute("aria-current");
         }
       },
     });
@@ -609,6 +711,8 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
       try {
         await create(path, source);
         dialog.close();
+        const board = index.boards.find(item => item.areas.some(area => area.path === path));
+        if (board) open(board, "preview", boardKey(board, "preview"), board.areas.find(area => area.path === path));
       } catch (error) {
         status.textContent = error instanceof Error ? error.message : String(error);
         submit.disabled = false;
@@ -697,7 +801,7 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
     status.setAttribute("aria-live", "polite");
     const report = append(status, "span");
     report.hidden = true;
-    const { frame } = mountFrame(canvas, board, "", device, {
+    const { frame } = mountFrame(canvas, board, opened?.board === board ? opened.state : "", device, {
       showHost: true,
       prototype: (name, diagnostics) => {
         report.textContent = diagnostics.join(" ");
@@ -742,7 +846,12 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
     if (selectedObject && !selected) selectedObject = undefined;
     const layer = visibleLayers(document, localState).find(item => item.id === selectedLayer);
     if (!layer) selectedLayer = undefined;
-    const bounds = selected ? sceneIndex.getVisibleBounds(selected.id) :
+    const textBounds = (node: NonNullable<ReturnType<typeof sceneIndex.findById>>) => {
+      if (node.type !== "text") return node.bounds;
+      return artworkTextBounds(view.ownerDocument, node.coords, node.content, node.attrs);
+    };
+    const bounds = selected?.type === "text" ? transformRect(sceneIndex.getParentTransform(selected.id)!, textBounds(selected)!) :
+      selected ? sceneIndex.getVisibleBounds(selected.id) :
       selectedLayer ? layer?.portal ?? scene.frame : undefined;
     const canCrop = !!(selected && bounds && bounds[2] > 0 && bounds[3] > 0);
     if (!canCrop) crop = false;
@@ -754,13 +863,14 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
     main.className = "application-design-canvas";
     const toolbar = append(main, "div");
     toolbar.className = "page-workspace-chrome";
-    append(toolbar, "strong", index.config.name);
+
     const back = action(toolbar, active.fromCompare ? "‹ 返回对照" : "‹ 全景", () => {
       crop = false;
       binding = undefined;
       closePreview();
     });
     back.className = "project-back";
+    append(toolbar, "strong", board.page);
     mountRunButton(toolbar);
     const header = append(main, "header");
     header.className = "page-workspace-header";
@@ -816,7 +926,7 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
     const stage = append(main, "section");
     stage.className = "project-preview page-workspace-stage";
     stage.dataset.mode = mode;
-    const source = host.source(area, localState, selectedLayer);
+    const source = host.source(area, localState, selectedLayer, selectedObject);
     const inspect = (event: ResolvedEvent) => {
       binding = event;
       render();
@@ -918,18 +1028,36 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
     } else {
       mountStateRail(stage, states, localState, id => selectState(id, stateSelector(id, "rail-state")));
       const planes = [...scene.children, ...scene.portals];
+      const editable = new Set<string>();
+      const collect = (nodes: SceneNode[]) => {
+        for (const node of nodes) {
+          editable.add(node.id);
+          if (node.type === "group") collect(node.children);
+        }
+      };
+      for (const plane of planes) if (document.layers.some(l => plane.id === scene.id + "." + part(l.id))) collect(plane.children);
       const choose = (id?: string, object?: string, focus?: string) => {
         selectedLayer = id;
         selectedObject = object;
         binding = undefined;
         crop = false;
+        if (id) showLayers = true;
         if (id && object) expanded.add(scene.id + "." + part(id));
-        render();
-        if (focus) view.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
+        render(!!focus && !object);
+        if (focus) {
+          const row = view.querySelector<HTMLElement>(focus);
+          (row?.getClientRects().length ? row : view.querySelector<HTMLElement>(".application-menu"))?.focus({ preventScroll: true });
+        }
       };
       const rowId = (key: string) => `[data-layer-node="${CSS.escape(key)}"]`;
       const selection = selectedObject ?? (layer && scene.id + "." + part(layer.id));
-      mountSceneLayers(stage, scene, {
+      const rail = view.querySelector<HTMLElement>(".application-rail")!;
+      const nav = rail.querySelector<HTMLElement>(".application-nav")!;
+      const tools = rail.querySelector<HTMLElement>(".application-rail-tools")!;
+      const tabs = append(tools, "div");
+      tabs.className = "application-side-tabs";
+      tools.prepend(tabs);
+      const tree = mountSceneLayers(rail, scene, {
         expanded, selected: new Set(selection ? [selection] : []),
         select(key, plane) {
           const path = plane.slice(scene.id.length + 1).split(".", 1)[0];
@@ -937,6 +1065,21 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
           choose(id, key === scene.id + "." + path ? undefined : key, rowId(key));
         },
       });
+      nav.after(tree);
+      const search = tools.querySelector("input")!;
+      const switchTab = (layers: boolean) => {
+        showLayers = layers;
+        nav.hidden = search.hidden = layers;
+        tree.hidden = !layers;
+        pages.setAttribute("aria-pressed", String(!layers));
+        objects.setAttribute("aria-pressed", String(layers));
+        if (layers) tree.scrollTop = layerScroll;
+        else nav.scrollTop = navigationScroll;
+      };
+      const pages = action(tabs, "页面", () => { layerScroll = tree.scrollTop; switchTab(false); });
+      const objects = action(tabs, "图层", () => { navigationScroll = nav.scrollTop; switchTab(true); });
+      switchTab(showLayers);
+      if (showLayers) tree.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });
       const workspace = append(stage, "div");
       workspace.className = "page-artwork-space";
       if (pageView === "spatial") {
@@ -968,6 +1111,7 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
         for (const item of board.areas) {
           const target = contents.get(item.name)!;
           target.onclick = event => {
+            if (event.detail > 1 && selectedLayer && !source.disabled) { source.run(); return; }
             if (item.name !== area.name) {
               opened = { ...active, area: item.name };
               resetLayers();
@@ -978,7 +1122,7 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
             const node = sceneIndex.hitTest([
               (event.clientX - box.left) / box.width * document.width,
               (event.clientY - box.top) / box.height * document.height,
-            ], { include: node => node.type === "instance" || planes.some(plane => plane.children.includes(node as SceneNode)) });
+            ], { include: node => editable.has(node.id), localBounds: textBounds });
             const path = node?.id.slice(scene.id.length + 1).split(".", 1)[0];
             choose(document.layers.find(item => part(item.id) === path)?.id, node?.id);
           };
@@ -997,7 +1141,7 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
       if (layer) {
         const properties = append(inspector, "section");
         properties.className = "page-selection";
-        append(properties, "h3", selected ? "对象属性" : "图层属性");
+        append(properties, "h3", selected?.type === "text" ? selected.content : selected ? "对象属性" : "图层属性");
         append(properties, "p", selected?.id ?? layer.name);
         if (bounds) {
           const measurements = append(properties, "dl");
@@ -1103,6 +1247,9 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
     });
     const edit = action(options, source.label, () => source.run());
     edit.disabled = !!source.disabled;
+    edit.className = "page-source-action";
+    if (source.disabled && !layer && mode === "preview" && pageView !== "machine")
+      append(options, "small", "在画布或图层列表中选择要编辑的对象。");
 
     const revision = renderRevision;
     view.onkeyup = null;
@@ -1172,7 +1319,7 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
       const localState = contentState(item, state);
       if (prototype) {
         content.dataset.runtimeArea = item.name;
-        const session = createPrototype(document);
+        const session = createPrototype(document, { state: localState || undefined });
         const drawing = mountArtwork(content);
         const redraw = () => {
           drawing.update(session.scene, session.scene.frame);
@@ -1223,7 +1370,11 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
   }
 
   render();
-  return { refresh, view, documentOptions: (path: string) => index.sizes.get(path) };
+  function refreshStatus() {
+    const status = view.querySelector<HTMLElement>(".application-save-status");
+    if (status) mountSaveStatus(status);
+  }
+  return { refresh, refreshStatus, view, documentOptions: (path: string) => index.sizes.get(path) };
 }
 
 function bindPrototype(

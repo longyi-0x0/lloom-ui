@@ -1,14 +1,5 @@
-.design-application {
-  --project-ink: #22222b;
-  --project-muted: #60616f;
-  --project-line: #e3e3e9;
-  --project-accent: #6442e6;
-  --project-tint: #eeeaff;
-  --application-background: #f6f6f9;
-  grid-template-columns: 220px minmax(0, 1fr);
-}
-.design-application .application-detail { grid-template-columns: minmax(0, 1fr) 360px; }
-.application-detail[data-view] .application-design-canvas { grid-template-rows: 54px auto minmax(0, 1fr); }
+.design-application .application-detail { grid-template-columns: minmax(0, 1fr) clamp(256px, 22vw, 322px); }
+.application-detail[data-view] .application-design-canvas { grid-template-rows: 59px auto minmax(0, 1fr); background: var(--project-grid); }
 .page-workspace-chrome {
   display: flex;
   align-items: center;
@@ -18,7 +9,10 @@
   border-bottom: 1px solid var(--project-line);
 }
 .page-workspace-chrome .project-back { color: var(--project-muted); }
-.page-workspace-chrome .application-run { color: var(--project-ink); background: transparent; }
+.page-workspace-chrome { gap: 10px; padding-inline: 16px; }
+.page-workspace-chrome strong { flex: 1; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.page-workspace-chrome .project-back { background: var(--application-background); color: var(--project-ink); white-space: nowrap; }
+.page-workspace-chrome .application-run-controls { flex: none; }
 .page-workspace-header {
   min-width: 0;
   display: flex;
@@ -54,10 +48,10 @@
 .design-application .page-view-tools div button[aria-pressed="true"] { background: var(--project-paper); box-shadow: 0 0 0 1px var(--project-line); }
 .application-states button[aria-pressed="true"] { color: var(--project-accent); }
 .project-preview.page-workspace-stage { grid-template-rows: minmax(0, 1fr); }
-.page-artwork-space { position: relative; display: grid; place-items: start center; min-height: 0; min-width: 0; padding-top: 3px; }
+.page-artwork-space { position: relative; display: grid; place-items: center; min-height: 0; min-width: 0; padding-top: 3px; }
 .application-detail .page-artwork-space .project-device-frame {
   width: min(calc(var(--artboard-width) * 1px), calc((100cqh - 44px) * var(--artboard-ratio)), calc(100cqw - 100px));
-  box-shadow: 0 1px 3px #22222b26;
+  box-shadow: 0 10px 28px #22222b17, 0 1px 4px #22222b1a;
 }
 .page-state-rail {
   position: absolute;
@@ -84,19 +78,15 @@
 .page-state-rail button::before { content: ""; width: 8px; height: 2px; border-radius: 1px; background: #747582; }
 .page-state-rail button[aria-pressed="true"]::before { width: 20px; background: var(--project-accent); }
 .page-layer-tree {
-  position: absolute;
-  top: 29px;
-  left: 25px;
-  z-index: 2;
   box-sizing: border-box;
-  width: 180px;
-  max-height: min(55%, 420px);
+  min-height: 0;
   overflow: auto;
-  padding: 9px;
-  border: 1px solid var(--project-line);
-  border-radius: 10px;
-  background: var(--project-paper);
+  padding: 12px;
+  scrollbar-width: thin;
 }
+.application-rail .page-layer-tree > header { color: var(--project-muted); padding: 4px 8px 10px; font-size: 12px; }
+.application-rail .page-layer-tree button[aria-pressed="true"] { color: var(--project-accent); font-weight: 600; }
+.application-rail .page-layer-objects { border-left: 1px solid var(--project-line); margin-left: 12px; padding-left: 4px; }
 .page-layer-tree > header { display: flex; justify-content: space-between; padding: 5px 5px 9px; }
 .page-layer-tree > header span { color: var(--project-muted); }
 .design-application .page-layer-tree button {
@@ -105,18 +95,18 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding: 5px;
+  padding: 7px 8px;
   text-align: start;
-  font-size: 12px;
+  font-size: 13px;
 }
 .page-layer-objects { padding-inline-start: 10px; }
 .application-inspector { display: flex; flex-direction: column; padding: 19px 20px; }
 .page-inspector-tabs {
   display: flex;
   gap: 16px;
-  height: 54px;
+  height: 58px;
   flex: 0 0 auto;
-  margin: -19px -20px 24px;
+  margin: -19px -20px 16px;
   padding-inline: 20px;
   border-bottom: 1px solid var(--project-line);
 }
@@ -130,17 +120,17 @@
   border-bottom-color: var(--project-accent);
   font-weight: 650;
 }
-.application-inspector h2 { margin: 4px 0 10px; font-size: 19px; }
+.application-inspector h2 { margin: 4px 0 10px; font-size: 15px; }
 .application-inspector .application-states {
   border-top: 1px solid var(--project-line);
   padding-top: 12px;
-  margin: 0 0 18px;
+  margin: 0 0 12px;
 }
 .application-states button {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 41px;
+  min-height: 34px;
   margin-bottom: 5px;
   padding-inline: 12px;
 }
@@ -275,28 +265,36 @@
 }
 .page-machine-zoom { display: flex; justify-content: end; gap: 6px; padding: 8px 16px; }
 
-@media (max-width: 1200px) {
-  .design-application { grid-template-columns: 174px minmax(0, 1fr); }
-  .design-application .application-detail { grid-template-columns: minmax(0, 1fr) 265px; }
-  .page-layer-tree { max-width: 125px; left: 14px; }
-  .application-detail .page-artwork-space .project-device-frame { margin-inline-start: min(85px, 14cqw); }
-}
-@media (max-width: 885px) {
-  .design-application { grid-template-columns: 138px minmax(0, 1fr); }
-  .design-application .application-detail { grid-template-columns: minmax(0, 1fr) 192px; }
-  .page-layer-tree { top: 8px; max-height: 30%; max-width: min(125px, 41cqw); }
-  .application-inspector { padding-inline: 12px; }
-  .page-inspector-tabs { margin-inline: -12px; padding-inline: 12px; }
-  .page-workspace-header { flex-wrap: wrap; padding: 8px; }
-  .design-application .page-view-tools button { min-width: 43px; padding: 4px 8px; }
+.application-inspector { scrollbar-width: thin; }
+.application-inspector .application-states { margin-top: 0; }
+.application-inspector p { margin-bottom: 10px; font-size: 12px; }
+.application-inspector .page-selection h3 { margin: 12px 0 6px; font-size: 14px; }
+.application-inspector .page-selection { margin-block: 0 8px; }
+.page-selection dl { font-size: 12px; font-variant-numeric: tabular-nums; }
+.page-workspace-options label { margin-bottom: 4px; }
+.page-workspace-options button { text-align: center; background: var(--application-background); }
+.page-workspace-options .page-source-action { color: white; background: var(--project-accent); font-weight: 600; }
+.page-workspace-options .page-source-action:hover:not(:disabled) { background: #4c34c4; }
+.page-workspace-options .page-source-action:disabled { background: var(--application-background); color: var(--project-muted); opacity: .8; }
+.page-workspace-options small { font-size: 12px; color: var(--project-muted); }
+@media (max-width: 1070px) {
+  .page-workspace-header { flex-wrap: wrap; padding: 10px 14px; gap: 8px; }
+  .design-application .page-view-tools button { min-width: 42px; padding: 4px 8px; }
   .design-application .page-view-tools button[data-page-view="machine"] { min-width: 64px; }
+  .page-workspace-chrome .application-save-status:not(:has(button)) { display: none; }
+  .application-inspector { padding-inline: 14px; }
+  .page-inspector-tabs { margin-inline: -14px; padding-inline: 14px; }
 }
 @media (max-width: 700px) {
-  .design-application { grid-template-columns: 110px minmax(0, 1fr); }
-  .design-application .application-detail { grid-template: minmax(200px, 1fr) minmax(130px, 32%) / minmax(0, 1fr); }
-  .application-detail[data-view] .application-design-canvas { grid-template-rows: 40px auto minmax(0, 1fr); }
-  .page-workspace-chrome { padding-inline: 8px; }
-  .page-workspace-chrome .application-run-controls span { display: none; }
-  .application-detail .page-artwork-space .project-device-frame { width: min(68cqw, calc((100cqh - 20px) * var(--artboard-ratio))); }
-  .page-layer-tree { max-height: 42%; }
+  .design-application .application-detail { grid-template: minmax(0, 1fr) minmax(150px, 34%) / minmax(0, 1fr); }
+  .application-detail[data-view] .application-design-canvas { grid-template-rows: 52px auto minmax(0, 1fr); }
+  .page-workspace-chrome { padding-inline: 8px; gap: 6px; }
+  .page-workspace-header strong { font-size: 14px; }
+  .page-workspace-header span { font-size: 12px; }
+  .page-inspector-tabs { height: 42px; margin-bottom: 7px; }
+  .application-inspector .application-states { display: flex; flex-wrap: wrap; gap: 4px; }
+  .application-inspector .application-states button { width: auto; }
+  .page-workspace-options:has(.page-source-action:enabled) { order: -1; padding-block: 0 10px; border-top: 0; }
+  .page-inspector-tabs { order: -2; }
+  .page-workspace-options .page-source-action { order: -1; }
 }

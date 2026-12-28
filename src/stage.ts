@@ -1,10 +1,11 @@
 import type { LayerStack } from "./preview.js";
 import { mountOrbit } from "./orbit.js";
+import { svgImageUrl } from "./artwork-text.js";
 
 export function createSvgImage(document: DocumentType, markup: string, label = "") {
   const image = document.createElement("img");
   image.alt = label;
-  image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(markup.toWellFormed());
+  image.src = svgImageUrl(markup);
   return image;
 }
 
