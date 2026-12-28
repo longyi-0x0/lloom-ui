@@ -1,4 +1,4 @@
-import { Proof } from "./proof.lloom"
+import { Proof } from "../pages/proof.lloom"
 import { Choice } from "../components/controls.lloom"
 import { C, Mark } from "../components/theme.lloom"
 import { Discover, Album, Player, Queue, Library, Likes, Recent, Search } from "./wave.lloom"

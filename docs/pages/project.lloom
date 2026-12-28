@@ -1,7 +1,7 @@
-import { TreeMenu } from "../components/navigation.lloom"
+import { TreeMode } from "../components/navigation.lloom"
 import { C, Mark } from "../components/theme.lloom"
-import { Window, Composer, StageTools } from "./shell.lloom"
-import { Discover, Album, Player, MiniPlayer, Widget, Queue, MiniQueue, Library, Likes, Recent, Search, Record } from "./wave.lloom"
+import { Window, Composer, StageTools } from "../components/shell.lloom"
+import { Discover, Album, Player, MiniPlayer, Widget, Queue, MiniQueue, Library, Likes, Recent, Search, Record } from "../examples/wave.lloom"
 
 @behavior("单击选中画板。")
 @behavior("双击进入画布。")
@@ -38,7 +38,7 @@ region Project "工程工作区" (1440, 900) {
     Composer input (1100, 750, 320, 128) { scope: "整个工程" model: "官方 · 自动" hint: "描述想做的设计，或用 @ 引用页面…" }
   }
   layer Grouping {
-    TreeMenu menu (3, 52, 214, 568)
+    TreeMode mode (129, 64, 78, 32) { state: "PagesMenu" }
   }
   @layout("同一页面的不同空间画板并排展示。")
   layer Pages {

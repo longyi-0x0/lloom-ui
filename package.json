@@ -24,12 +24,15 @@
     "./layout.lloom": "./docs/components/layout.lloom",
     "./navigation.lloom": "./docs/components/navigation.lloom",
     "./theme.lloom": "./docs/components/theme.lloom",
-    "./editor.lloom": "./docs/pages/editor.lloom",
+    "./shell.lloom": "./docs/components/shell.lloom",
+    "./editor.lloom": "./docs/examples/editor.lloom",
     "./gallery.lloom": "./docs/pages/gallery.lloom",
     "./components/*.lloom": "./docs/components/*.lloom",
     "./pages/*.lloom": "./docs/pages/*.lloom",
+    "./examples/*.lloom": "./docs/examples/*.lloom",
     "./docs/components/*.lloom": "./docs/components/*.lloom",
     "./docs/pages/*.lloom": "./docs/pages/*.lloom",
+    "./docs/examples/*.lloom": "./docs/examples/*.lloom",
     "./preview": {
       "import": {
         "types": "./dist/preview.d.ts",

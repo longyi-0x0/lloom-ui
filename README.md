@@ -91,7 +91,7 @@ const implementation: GalleryExtensionView = {
 包内的 [设计稿](docs/) 按 `components/` 和 `pages/` 分层。组件目录提供可复用控件和根布局插槽，页面目录保留宿主组合稿。完整页面、页面状态和业务数据应由各宿主自己的 `.lloom` 文件组合。[工作区走查](docs/workspace.md)记录共享画布能力和宿主组合约定。
 
 ```lloom
-import { Editor } from "@lonyi/lloom-ui/docs/pages/editor.lloom"
+import { Editor } from "@lonyi/lloom-ui/docs/examples/editor.lloom"
 import { Browse, Catalog } from "@lonyi/lloom-ui/docs/pages/gallery.lloom"
 import { RootLayout } from "@lonyi/lloom-ui/docs/components/layout.lloom"
 import { Panel } from "@lonyi/lloom-ui/docs/components/panel.lloom"

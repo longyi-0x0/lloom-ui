@@ -27,6 +27,61 @@ region GalleryView "画廊根布局" (1200, 760) {
 }
 
 
+/// 切换目录组织方式：默认按 @gallery 分组，可切换为按组件引用关系形成组件树。
+region CatalogMode "目录选项" (88, 32) {
+  layer Trigger {
+    rect area (0.5, 0.5, 87, 31) { fill: #ffffff stroke: #dee1eb radius: 16 }
+    path "M70 14 l3.5 4 3.5 -4" { fill: none stroke: Color.Heading strokeWidth: 1.4 }
+  }
+  layer GroupsLabel {
+    text (14, 21) "按分组" { size: 12 color: Color.Heading }
+  }
+  layer TreeLabel {
+    text (11, 21) "按组件树" { size: 12 color: Color.Heading }
+  }
+  portal Menu (-27, 37, 115, 69) {
+    rect (0, 0, 115, 69) { fill: #ffffff stroke: #dee1eb radius: 10 }
+    rect groups (5, 5, 105, 28) { fill: #ffffff radius: 6 }
+    text (17, 24) "按分组" { size: 13 color: Color.Heading }
+    rect tree (5, 36, 105, 28) { fill: #ffffff radius: 6 }
+    text (17, 55) "按组件树" { size: 13 color: Color.Heading }
+  }
+  portal GroupTick (-27, 37, 115, 69) {
+    path "M89 19 l3 3 6 -6" { fill: none stroke: Color.Accent strokeWidth: 1.6 }
+  }
+  portal TreeTick (-27, 37, 115, 69) {
+    path "M89 50 l3 3 6 -6" { fill: none stroke: Color.Accent strokeWidth: 1.6 }
+  }
+
+  default state Groups "按分组" { Trigger GroupsLabel }
+  state GroupsMenu "按分组 · 展开" { Trigger GroupsLabel Menu GroupTick }
+  state Tree "按组件树" { Trigger TreeLabel }
+  state TreeMenu "按组件树 · 展开" { Trigger TreeLabel Menu TreeTick }
+
+  @setState("GroupsMenu")
+  on click Trigger.area in Groups -> openMenu
+  @setState("Groups")
+  on click Trigger.area in GroupsMenu -> closeMenu
+  @setState("TreeMenu")
+  on click Trigger.area in Tree -> openMenu
+  @setState("Tree")
+  on click Trigger.area in TreeMenu -> closeMenu
+
+  @setState("Groups")
+  on click Menu.groups in GroupsMenu -> keepGroups
+  @setState("Tree")
+  on click Menu.tree in GroupsMenu -> tree
+  @setState("Tree")
+  on click Menu.tree in TreeMenu -> keepTree
+  @setState("Groups")
+  on click Menu.groups in TreeMenu -> groups
+}
+
+@data("默认「按分组」按 @gallery 路径组织目录，组件节点展开状态；「按组件树」按组件引用关系组织目录，顶层仅列未被其他组件引用的根组件，节点向下展开子组件。")
+@data("当目录中只有「未分组」时，省略「未分组」节点，直接将组件提升至顶层显示。")
+@data("当目录中只有「未分组」且仅包含单个组件（Region）时，进一步省略该组件节点，直接列出其状态；若该组件无状态，则保留该组件条目。")
+@behavior("在「按组件树」模式下，选中任意组件节点后在右侧查看其状态对照与预览；被多处复用的子组件在各父节点下均可展开，点击均跳转至同一组件详情。")
+@behavior("切换「按分组」与「按组件树」时保留当前选中的组件。")
 region Catalog (280, 760) {
   layer Base {
     rect surface (0, 0, 280, 760) { radius: 0 fill: #f8f9fd }
@@ -35,13 +90,19 @@ region Catalog (280, 760) {
     path middle "M22 32 L36 24 L50 32 L36 40 Z" { fill: #7864ff }
     path front "M22 26 L36 18 L50 26 L36 34 Z" { fill: #a99bff }
     text name (61, 38) "lloom" { size: 18 weight: 700 color: #181b2e }
-    text gallery (190, 37) "画廊" { size: 14 weight: 600 color: #6250e6 }
+    text gallery (114, 37) "画廊" { size: 14 weight: 600 color: #6250e6 }
     rect searchField (20, 63, 240, 40) { radius: 10 fill: #ffffff stroke: #dee1eb }
     circle lens (40, 82, 6) { stroke: #80869b strokeWidth: 1.6 fill: none }
     path handle "M44 86 L49 91" { stroke: #80869b strokeWidth: 1.6 fill: none }
   }
   layer Search {
     text hint (59, 88) "搜索分组、组件或状态" { size: 13 weight: 500 color: #737c96 }
+  }
+  layer ModeGroups {
+    CatalogMode mode (172, 16, 88, 32) { state: "Groups" }
+  }
+  layer ModeTree {
+    CatalogMode mode (172, 16, 88, 32) { state: "Tree" }
   }
   layer Tree {
     path grid "M32 125 H38 V131 H32 Z M42 125 H48 V131 H42 Z M32 135 H38 V141 H32 Z M42 135 H48 V141 H42 Z" { fill: #6756e8 }
@@ -118,10 +179,70 @@ region Catalog (280, 760) {
   layer Summary {
     rect active (92, 449, 168, 32) { radius: 8 fill: Color.Selected }
   }
+  layer ComponentTree {
+    path togglePanel "M32 131 l4 4 l4 -4" { fill: none stroke: #858daa strokeWidth: 1.4 }
+    TreeItem panel (48, 123, 156, 20) { label: "发布面板" }
+    text countPanel (241, 137) "3" { size: 12 weight: 500 color: #737c96 align: end }
+    path guidePanel "M48 150 V334" { stroke: #d6d9ea fill: none }
+    path toggleHeader "M54 165 l4 4 l4 -4" { fill: none stroke: #858daa strokeWidth: 1.4 }
+    TreeItem header (70, 157, 156, 20) { label: "面板标题" }
+    path guideHeader "M70 184 V231" { stroke: #d6d9ea fill: none }
+    TreeItem signal (90, 191, 156, 20) { label: "Signal" }
+    TreeItem badge (90, 221, 156, 20) { label: "徽标" }
+    TreeItem trend (70, 255, 156, 20) { label: "构建趋势" }
+    text countTrend (241, 269) "2" { size: 12 weight: 500 color: #737c96 align: end }
+    TreeItem metric (70, 289, 156, 20) { label: "指标卡片" }
+    path toggleFooter "M54 331 l4 4 l4 -4" { fill: none stroke: #858daa strokeWidth: 1.4 }
+    TreeItem footer (70, 323, 156, 20) { label: "操作栏" }
+    text countFooter (241, 337) "2" { size: 12 weight: 500 color: #737c96 align: end }
+    path guideFooter "M70 350 V367" { stroke: #d6d9ea fill: none }
+    TreeItem button (90, 357, 156, 20) { label: "按钮" }
+    text countButton (241, 371) "2" { size: 12 weight: 500 color: #737c96 align: end }
+    path toggleCity "M34 395 l4 4 l-4 4" { fill: none stroke: #858daa strokeWidth: 1.4 }
+    TreeItem city (48, 389, 156, 20) { label: "城市选择器" }
+    text countCity (241, 403) "2" { size: 12 weight: 500 color: #737c96 align: end }
+  }
+  layer TreePanel {
+    rect active (20, 117, 240, 32) { radius: 8 fill: Color.Selected }
+  }
+  layer TreeTrend {
+    rect active (46, 249, 214, 32) { radius: 8 fill: Color.Selected }
+  }
+  layer TreeButton {
+    rect active (68, 351, 192, 32) { radius: 8 fill: Color.Selected }
+  }
+  layer TreeCity {
+    rect active (20, 383, 240, 32) { radius: 8 fill: Color.Selected }
+  }
+  layer CompactRootTree {
+    path grid "M32 125 H38 V131 H32 Z M42 125 H48 V131 H42 Z M32 135 H38 V141 H32 Z M42 135 H48 V141 H42 Z" { fill: #6756e8 }
+    text all (60, 138) "全部组件" { size: 14 weight: 600 color: #1b2036 }
+    text count (243, 138) "3" { size: 13 weight: 500 color: #737c96 align: end }
+    path foldedPanel "M29 176 l4 4 l-4 4" { fill: none stroke: #858daa strokeWidth: 1.3 }
+    TreeItem itemPanel (46, 170, 156, 20) { label: "发布面板" }
+    text countPanel (241, 184) "3" { size: 12 weight: 500 color: #737c96 align: end }
+    TreeItem itemHeader (46, 204, 156, 20) { label: "面板标题" }
+    path foldedFooter "M29 244 l4 4 l-4 4" { fill: none stroke: #858daa strokeWidth: 1.3 }
+    TreeItem itemFooter (46, 238, 156, 20) { label: "操作栏" }
+    text countFooter (241, 252) "2" { size: 12 weight: 500 color: #737c96 align: end }
+  }
+  layer SingleRegionStates {
+    path markFull "M34 127 h9 v12 l-4.5 -3 l-4.5 3 Z" { fill: #6753e8 }
+    text full (54, 138) "完整趋势" { size: 14 weight: 600 color: Color.Accent }
+    path markSummary "M34 161 h9 v12 l-4.5 -3 l-4.5 3 Z" { fill: none stroke: #8374ec strokeWidth: 1.4 }
+    text summary (54, 172) "趋势摘要" { size: 14 weight: 500 color: #414962 }
+  }
+  layer CompactPanel {
+    rect active (20, 164, 240, 32) { radius: 8 fill: Color.Selected }
+  }
+  layer SingleStateActive {
+    rect active (20, 117, 240, 32) { radius: 8 fill: Color.Selected }
+  }
+  @layout("存在扫描诊断时，诊断入口固定在目录最底部。")
   layer Issue {
-    rect warning (20, 638, 240, 30) { radius: 8 fill: #ffede6 }
-    text issue (32, 658) "扫描诊断" { size: 13 weight: 600 color: #be4b18 }
-    text number (232, 658) "3" { size: 13 weight: 500 color: #be4b18 }
+    rect warning (20, 710, 240, 30) { radius: 8 fill: #ffede6 }
+    text issue (32, 730) "扫描诊断" { size: 13 weight: 600 color: #be4b18 }
+    text number (232, 730) "3" { size: 13 weight: 500 color: #be4b18 }
   }
   layer BadTree {
     text controls (31, 394) "›    基础控件" { size: 14 weight: 600 color: #1b2036 }
@@ -178,25 +299,36 @@ region Catalog (280, 760) {
     rect row4 (24, 287, 149, 14) { radius: 8 fill: #e8ebf4 }
     rect row5 (44, 325, 120, 14) { radius: 8 fill: #e8ebf4 }
   }
-  state Root { Base Search Root Tree Expanded }
-  state All { Base Search All Tree Expanded }
-  state BasicGroup { Base Search BasicGroup Tree Expanded }
-  state Data { Base Search Data Tree Expanded }
-  state Trend { Base Search Trend Tree Expanded }
-  state Full { Base Search Full Tree Expanded }
-  state Summary { Base Search Summary Tree Expanded }
-  state Folder { Base Search Folder Tree Expanded }
-  state Metric { Base Search Metric Tree Expanded }
-  state Select { Base Search Select Tree SelectTree }
-  state Closed { Base Search Closed Tree SelectTree }
-  state Opened { Base Search Opened Tree SelectTree }
-  state Collapsed { Base Search Data Tree Folded }
-  state Results { Base Focus Matches Hits }
-  state NoneFound { Base Focus NoMatch Nothing }
-  state Loading { Base Search Skeleton }
-  state Empty { Base Search }
-  state Broken { Base Search SelectedIssue BadTree Issue }
-  state Issues { Base Search BadTree Issue }
+  state Root { Base Search ModeGroups Root Tree Expanded }
+  default state All { Base Search ModeGroups All Tree Expanded }
+  state BasicGroup { Base Search ModeGroups BasicGroup Tree Expanded }
+  state Data { Base Search ModeGroups Data Tree Expanded }
+  state Trend { Base Search ModeGroups Trend Tree Expanded }
+  state Full { Base Search ModeGroups Full Tree Expanded }
+  state Summary { Base Search ModeGroups Summary Tree Expanded }
+  state Folder { Base Search ModeGroups Folder Tree Expanded }
+  state Metric { Base Search ModeGroups Metric Tree Expanded }
+  state Select { Base Search ModeGroups Select Tree SelectTree }
+  state Closed { Base Search ModeGroups Closed Tree SelectTree }
+  state Opened { Base Search ModeGroups Opened Tree SelectTree }
+  state Collapsed { Base Search ModeGroups Data Tree Folded }
+  state ComponentTree "按组件树 · 发布面板" { Base Search ModeTree TreePanel ComponentTree }
+  state ComponentTreeTrend "按组件树 · 构建趋势" { Base Search ModeTree TreeTrend ComponentTree }
+  state ComponentTreeButton "按组件树 · 按钮" { Base Search ModeTree TreeButton ComponentTree }
+  state ComponentTreeCity "按组件树 · 城市选择器" { Base Search ModeTree TreeCity ComponentTree }
+  state CompactRoot "仅未分组 · 省略分组" { Base Search ModeGroups CompactPanel CompactRootTree }
+  state SingleRegion "仅单组件 · 直出状态" { Base Search ModeGroups SingleStateActive SingleRegionStates }
+  state Results { Base Focus Matches ModeGroups Hits }
+  state NoneFound { Base Focus NoMatch ModeGroups Nothing }
+  state Loading { Base Search ModeGroups Skeleton }
+  state Empty { Base Search ModeGroups }
+  state Broken { Base Search ModeGroups SelectedIssue BadTree Issue }
+  state Issues { Base Search ModeGroups BadTree Issue }
+
+  @setState("ComponentTree")
+  on tree ModeGroups.mode -> showComponentTree
+  @setState("All")
+  on groups ModeTree.mode -> showGroups
 }
 
 region CatalogTail (280, 180) {
@@ -336,18 +468,17 @@ region RegionPage (920, 760) {
     rect surface (0, 0, 920, 760) { fill: #ffffff }
     Control link (768, 29, 120, 36) { label: "复制链接" }
   }
+  @layout("组件全部状态按卡片网格平铺展示，单屏可同时浏览更多状态，点击卡片进入对应状态详情。")
   layer ComponentList {
     text path (32, 30) "数据展示   /   图表" { size: 13 color: Color.Muted }
     text heading (32, 66) "构建趋势" { size: 25 weight: 700 color: Color.Heading }
     text dimensions (149, 64) "BuildTrend   ·   632 × 156" { size: 14 color: Color.Muted }
     text description (32, 78, 800, 26) { content: "展示最近七天的构建耗时。摘要隐藏日期标注。" size: 14 lineHeight: 22 wrap: true color: #606887 }
     path divider "M32 117 H888" { stroke: #e5e7ef fill: none }
-    text labelFull (32, 153) "完整趋势" { size: 16 weight: 600 color: #1b2036 }
-    rect stageFull (32, 169, 856, 233) { radius: 12 fill: Color.Stage }
-    BuildTrend trendFull (144, 207.5, 632, 156) { state: "Full" }
-    text labelSummary (32, 454) "趋势摘要" { size: 16 weight: 600 color: #1b2036 }
-    rect stageSummary (32, 470, 856, 233) { radius: 12 fill: Color.Stage }
-    BuildTrend trendSummary (144, 508.5, 632, 156) { state: "Summary" }
+    GalleryCard fullCard (32, 141, 272, 184) { label: "完整趋势" detail: "Full   ·   632 × 156" tint: #e4dfff }
+    scale BuildTrend trendFull (54.24, 173.92, 227.52, 56.16) { state: "Full" }
+    GalleryCard summaryCard (324, 141, 272, 184) { label: "趋势摘要" detail: "Summary   ·   632 × 156" tint: #dcecff }
+    scale BuildTrend trendSummary (346.24, 173.92, 227.52, 56.16) { state: "Summary" }
   }
   layer Detail {
 
@@ -524,18 +655,10 @@ region RegionPage (920, 760) {
     text id (177, 64) "CitySelect" { size: 14 color: Color.Muted }
     text description (32, 95) "从列表中选择一个城市。" { size: 14 color: #606887 }
     path rule "M32 117 H888" { stroke: #e5e7ef fill: none }
-    group closed (32, 154) {
-      text closedTitle (0, 0) "收起" { size: 16 weight: 600 color: Color.Heading }
-      rect backing (0, 18, 416, 330) { radius: 12 fill: Color.Stage }
-      CitySelect closedCity (88, 95, 240, 40) { state: "Default" }
-    }
-    group opened (472, 154) {
-      text openTitle (0, 0) "展开" { size: 16 weight: 600 color: Color.Heading }
-      rect stage (0, 18, 416, 330) { radius: 12 fill: Color.Stage }
-      CitySelect openCity (88, 95, 240, 40) { state: "Expanded" }
-    }
-    text extent (515, 154) "240 × 176" { size: 13 color: Color.Muted }
-    text size (75, 154) "240 × 40" { size: 13 color: Color.Muted }
+    GalleryCard closedCard (32, 141, 272, 184) { label: "收起" detail: "Default   ·   240 × 40" tint: #e4dfff }
+    scale CitySelect closedCity (66, 185, 204, 34) { state: "Default" }
+    GalleryCard openedCard (324, 141, 272, 184) { label: "展开" detail: "Expanded   ·   240 × 176" tint: #dcecff }
+    scale CitySelect openCity (401, 159, 118, 19.67) { state: "Expanded" }
   }
   layer OpenTitle {
     text title (32, 68) "展开" { size: 25 weight: 700 color: Color.Heading }
