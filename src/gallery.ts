@@ -165,21 +165,29 @@ export function mountGallery(container: HTMLElement, options: GalleryOptions = {
   clear.hidden = true;
   const searchBox = el("div", "search", icon("search"), search, clear);
   const brand = el("a", "brand", icon("logo"), el("strong", "", "lloom"), el("span", "", "画廊"));
-  const mode = button("按分组", () => {
-    const tree = mode.dataset.mode !== "tree";
-    mode.dataset.mode = tree ? "tree" : "groups";
-    mode.textContent = tree ? "按组件树" : "按分组";
-    nav.scrollTop = 0;
-    renderNav();
-    nav.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
-  }, "catalog-mode");
+  const mode = button("按分组", () => { modeMenu.hidden = !modeMenu.hidden; }, "catalog-mode");
   mode.setAttribute("aria-label", "组件目录组织方式");
   mode.dataset.mode = "groups";
+  const modeMenu = el("div", "catalog-mode-menu");
+  modeMenu.hidden = true;
+  for (const [value, label] of [["groups", "按分组"], ["tree", "按组件树"]]) {
+    const option = button(label, () => {
+      mode.dataset.mode = value;
+      mode.textContent = label;
+      modeMenu.hidden = true;
+      nav.scrollTop = 0;
+      renderNav();
+      nav.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+    }, "catalog-mode-option");
+    option.dataset.catalogMode = value;
+    modeMenu.append(option);
+  }
+  const modeWrap = el("div", "catalog-mode-wrap", mode, modeMenu);
   const nav = el("nav", "catalog");
   nav.setAttribute("aria-label", "组件目录");
   const diagnostics = el("nav", "diagnostics-link");
   diagnostics.setAttribute("aria-label", "扫描诊断");
-  const sidebar = el("aside", "sidebar", el("header", "catalog-header", brand, mode), searchBox, nav);
+  const sidebar = el("aside", "sidebar", el("header", "catalog-header", brand, modeWrap), searchBox, nav);
   const main = el("section", "content");
   if (footer) sidebar.append(footer);
   sidebar.append(diagnostics);
@@ -815,6 +823,7 @@ export function mountGallery(container: HTMLElement, options: GalleryOptions = {
         treeBranches.clear();
         mode.dataset.mode = "groups";
         mode.textContent = "按分组";
+        modeMenu.hidden = true;
         currentHash = "#";
         navigation?.go("#", true);
       }

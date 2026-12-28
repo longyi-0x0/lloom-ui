@@ -40,7 +40,11 @@
 }
 .lloom-gallery .catalog-header { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 15px; }
 .lloom-gallery .brand { display: flex; align-items: center; width: fit-content; gap: 9px; }
+.lloom-gallery .catalog-mode-wrap { position: relative; flex: none; }
 .lloom-gallery .catalog-mode { max-width: 100%; height: 32px; border: 1px solid var(--input-line); border-radius: 16px; padding-inline: 10px 8px; color: var(--ink); background: var(--input); font: inherit; font-size: 12px; cursor: pointer; }
+.lloom-gallery .catalog-mode-menu { position: absolute; z-index: 5; top: 36px; right: 0; min-width: 115px; padding: 4px; border: 1px solid var(--input-line); border-radius: 10px; background: var(--paper); box-shadow: 0 8px 24px #252f4622; }
+.lloom-gallery .catalog-mode-option { display: block; width: 100%; padding: 6px 10px; border: 0; border-radius: 6px; color: var(--ink); background: transparent; text-align: start; font-size: 13px; }
+.lloom-gallery .catalog-mode-option:hover { color: var(--accent); background: var(--selected); }
 .lloom-gallery .brand strong { font-size: 18px; letter-spacing: -.025em; }
 .lloom-gallery .brand span { color: var(--accent); font-weight: 650; margin-left: 5px; }
 .lloom-gallery .icon { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
