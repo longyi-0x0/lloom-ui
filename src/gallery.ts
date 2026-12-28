@@ -69,7 +69,7 @@ const icons = {
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
 };
 
-const route = (component: GalleryComponent, state?: GalleryState) => ({ file: component.path, region: component.id, ...(state && { state: state.id }) });
+const route = (component: Pick<GalleryComponent, "path" | "id">, state?: GalleryState) => ({ file: component.path, region: component.id, ...(state && { state: state.id }) });
 const groupRoute = (path: readonly string[]) => ({ group: JSON.stringify(path) });
 const href = (params: RouteParams) => "#" + new URLSearchParams(params);
 const groupKey = (path: readonly string[]) => JSON.stringify(path);
@@ -133,9 +133,9 @@ export function mountGallery(container: HTMLElement, options: GalleryOptions = {
     return img;
   }
 
-  function stage(component: GalleryComponent, state: GalleryState | undefined, label: string, className = "", comparison = false) {
+  function stage(component: GalleryComponent, state: GalleryState | undefined, label: string, className = "") {
     const item = state ?? component;
-    const preview = (comparison ? state?.comparison : undefined) ?? item.preview;
+    const preview = item.preview;
     const frame = el("div", "stage " + className);
     if (preview) frame.append(previewImage(preview, label));
     else if (options.loadPreview && !item.problem && !component.problem) {
@@ -165,11 +165,24 @@ export function mountGallery(container: HTMLElement, options: GalleryOptions = {
   clear.hidden = true;
   const searchBox = el("div", "search", icon("search"), search, clear);
   const brand = el("a", "brand", icon("logo"), el("strong", "", "lloom"), el("span", "", "画廊"));
+  const mode = button("按分组", () => {
+    const tree = mode.dataset.mode !== "tree";
+    mode.dataset.mode = tree ? "tree" : "groups";
+    mode.textContent = tree ? "按组件树" : "按分组";
+    nav.scrollTop = 0;
+    renderNav();
+    nav.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+  }, "catalog-mode");
+  mode.setAttribute("aria-label", "组件目录组织方式");
+  mode.dataset.mode = "groups";
   const nav = el("nav", "catalog");
   nav.setAttribute("aria-label", "组件目录");
-  const sidebar = el("aside", "sidebar", brand, searchBox, nav);
+  const diagnostics = el("nav", "diagnostics-link");
+  diagnostics.setAttribute("aria-label", "扫描诊断");
+  const sidebar = el("aside", "sidebar", el("header", "catalog-header", brand, mode), searchBox, nav);
   const main = el("section", "content");
   if (footer) sidebar.append(footer);
+  sidebar.append(diagnostics);
   shell.append(sidebar, main, live);
   root.append(shell);
   container.append(root);
@@ -231,6 +244,7 @@ export function mountGallery(container: HTMLElement, options: GalleryOptions = {
   }
   const folded = new Set<string>();
   const expanded = new Set<string>();
+  const treeBranches = new Map<string, boolean>();
   const tab = () => new URLSearchParams(currentHash.slice(1));
   const selectedComponent = () => {
     const params = tab();
@@ -322,6 +336,54 @@ export function mountGallery(container: HTMLElement, options: GalleryOptions = {
     return item;
   }
 
+  function renderComponentTree() {
+    const components = new Map(catalog.components.map(component => [href(route(component)), component]));
+    const children = new Map([...components].map(([key, component]) => [key,
+      [...new Set(component.references?.map(reference => href(route(reference))))]
+        .filter(reference => reference !== key && components.has(reference)),
+    ]));
+    const referenced = new Set([...children.values()].flat());
+    const current = selectedComponent();
+    const currentKey = current && href(route(current));
+    const parents = new Map<string, Set<string>>();
+    for (const [parent, targets] of children) for (const child of targets) {
+      if (!parents.has(child)) parents.set(child, new Set());
+      parents.get(child)!.add(parent);
+    }
+    const ancestors = new Set(currentKey ? [currentKey] : []);
+    for (const key of ancestors) for (const parent of parents.get(key) ?? []) ancestors.add(parent);
+
+    function branch(key: string, path: readonly string[]): HTMLElement {
+      const component = components.get(key)!;
+      const next = [...path, key];
+      const targets = children.get(key)!.filter(child => !next.includes(child));
+      const branchKey = JSON.stringify(next);
+      const open = treeBranches.get(branchKey) ?? targets.some(child => ancestors.has(child));
+      const item = el("div", "branch");
+      const disclosure = targets.length ? toggle(component.name, open, () => {
+        treeBranches.set(branchKey, !open);
+        renderNav();
+      }) : el("span", "toggle-spacer");
+      const anchor = navLink(component.name, route(component), "region", component.problem ? "!" : component.states.length);
+      if (key === currentKey) anchor.setAttribute("aria-current", "page");
+      item.append(el("div", "row", disclosure, anchor));
+      if (open && targets.length) item.append(el("div", "children", ...targets.map(child => branch(child, next))));
+      return item;
+    }
+
+    // Some catalog providers can supply cycles. Keep their components reachable.
+    const roots = [...components.keys()].filter(key => !referenced.has(key));
+    const reachable = new Set(roots);
+    for (const key of reachable) for (const child of children.get(key)!) reachable.add(child);
+    for (const key of components.keys()) {
+      if (reachable.has(key)) continue;
+      roots.push(key);
+      reachable.add(key);
+      for (const child of reachable) for (const target of children.get(child)!) reachable.add(target);
+    }
+    nav.append(...roots.map(key => branch(key, [])));
+  }
+
   function searchResults(query: string) {
     const results: HTMLElement[] = [];
     const pattern = new RegExp(query.replace(/[|\\{}()[\]^$+*?.]/g, "\\$&"), "iu");
@@ -374,9 +436,12 @@ export function mountGallery(container: HTMLElement, options: GalleryOptions = {
     const focus = !nav.contains(document.activeElement) ? -1 :
       [...nav.querySelectorAll("a,button")].findIndex(node => node === document.activeElement);
     nav.replaceChildren();
+    diagnostics.replaceChildren();
     const query = search.value.trim();
     clear.hidden = !query;
     search.disabled = message !== undefined;
+    mode.disabled = message !== undefined || !catalog.components.length;
+    diagnostics.hidden = Boolean(message) || !catalog.diagnostics.length;
     nav.setAttribute("aria-busy", String(Boolean(message?.busy)));
     if (message) {
       if (message.busy) nav.append(el("p", "nav-message", message.title));
@@ -389,13 +454,21 @@ export function mountGallery(container: HTMLElement, options: GalleryOptions = {
         el("p", "search-hint", "试试更短的关键词"),
         button("清除搜索", () => clear.click(), "text-button"),
       ]));
+    } else if (mode.dataset.mode === "tree") {
+      renderComponentTree();
     } else {
-      nav.append(navLink("全部组件", {}, "grid", catalog.components.length));
-      if (groups.entries.length) nav.append(groupRow({ ...groups, groups: new Map() }, []));
-      for (const [name, group] of groups.groups) nav.append(groupRow(group, [name]));
+      const single = !groups.groups.size && groups.entries.length === 1 && groups.entries[0];
+      if (single && single.states.length) {
+        nav.append(...single.states.map(state => navLink(state.name, route(single, state), "state")));
+      } else {
+        nav.append(navLink("全部组件", {}, "grid", catalog.components.length));
+        if (!groups.groups.size) nav.append(...groups.entries.map(componentRow));
+        else if (groups.entries.length) nav.append(groupRow({ ...groups, groups: new Map() }, []));
+        for (const [name, group] of groups.groups) nav.append(groupRow(group, [name]));
+      }
     }
     if (catalog.diagnostics.length)
-      nav.append(el("div", "diagnostics-link", navLink(diagnosticsLabel, { diagnostics: "1" }, "warning", catalog.diagnostics.length)));
+      diagnostics.append(navLink(diagnosticsLabel, { diagnostics: "1" }, "warning", catalog.diagnostics.length));
     if (focus >= 0) nav.querySelectorAll<HTMLElement>("a,button")[focus]?.focus();
   }
 
@@ -448,6 +521,10 @@ export function mountGallery(container: HTMLElement, options: GalleryOptions = {
         el("span", "muted", cards.length + " 个组件")));
       if (cards.length) main.append(el("div", "cards", ...cards.map(galleryCard)));
       else notice("此分组没有组件", "", link("全部组件", {}, "control"));
+      return;
+    }
+    if (!groups.groups.size) {
+      main.append(el("div", "cards", ...cards.map(galleryCard)));
       return;
     }
     for (const group of [[], ...[...groups.groups.keys()].map(name => [name])]) {
@@ -554,15 +631,13 @@ export function mountGallery(container: HTMLElement, options: GalleryOptions = {
 
     function renderSummary() {
       if (component.description) main.append(el("p", "description", component.description));
-      const compare = component.states.some(item => item.comparison);
-      const list = el("div", compare ? "state-list compare" : "state-list");
+      const list = el("div", "cards state-list");
       for (const item of component.states) {
-        const label = el("h2", "", link(item.name, route(component, item), ""));
-        if (compare && item.preview) label.append(el("span", "muted", dimensions(item.preview.width, item.preview.height)));
-        const frame = link("", route(component, item), "state-frame");
-        frame.setAttribute("aria-label", "预览" + item.name);
-        frame.append(stage(component, item, item.name, "", true));
-        list.append(el("section", "", label, frame));
+        const card = link("", route(component, item), "card");
+        const size = item.preview ? dimensions(item.preview.width, item.preview.height) : componentSize(component);
+        card.append(stage(component, item, "", "thumb"), el("strong", "", item.name),
+          el("span", "muted", [item.id, size].filter(Boolean).join(" · ")));
+        list.append(card);
       }
       main.append(list);
     }
@@ -737,6 +812,9 @@ export function mountGallery(container: HTMLElement, options: GalleryOptions = {
         options.onQueryChange?.("");
         folded.clear();
         expanded.clear();
+        treeBranches.clear();
+        mode.dataset.mode = "groups";
+        mode.textContent = "按分组";
         currentHash = "#";
         navigation?.go("#", true);
       }
@@ -749,6 +827,11 @@ export function mountGallery(container: HTMLElement, options: GalleryOptions = {
       if (resetMissingSelection && tab().has("region") && !selectedComponent()) {
         currentHash = "#";
         navigation?.go("#", true);
+      }
+      const single = !groups.groups.size && groups.entries.length === 1 && groups.entries[0];
+      if ((currentHash === "#" || !tab().size) && single && single.states.length) {
+        currentHash = href(route(single, single.states.find(state => state.default) ?? single.states[0]));
+        navigation?.go(currentHash, true);
       }
       navigate();
     },

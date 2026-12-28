@@ -120,6 +120,7 @@
   border-bottom-color: var(--project-accent);
   font-weight: 650;
 }
+.design-application .page-inspector-tabs button[data-inspector-tab="constraints"] { color: var(--project-accent); }
 .application-inspector h2 { margin: 4px 0 10px; font-size: 15px; }
 .application-inspector .application-states {
   border-top: 1px solid var(--project-line);

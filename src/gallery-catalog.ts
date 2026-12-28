@@ -1,4 +1,4 @@
-import { readDocuments, readSourceRegions, resolveStateLayers } from "@lonyi/lloom-core";
+import { readDocuments, readSourceRegions, referenceMap, resolveStateLayers } from "@lonyi/lloom-core";
 import { stackedFrames } from "@lonyi/lloom-renderer-svg";
 
 import type { Annotation, Document, DocumentOptions, RegionSizeResolver, SourceRegion } from "@lonyi/lloom-core";
@@ -24,12 +24,16 @@ export interface GalleryState {
   problem?: string;
 }
 
-export interface GalleryComponent {
-  annotations?: readonly Annotation[];
-  id: string;
-  name: string;
+interface ComponentReference {
   path: string;
+  id: string;
+}
+
+export interface GalleryComponent extends ComponentReference {
+  annotations?: readonly Annotation[];
+  name: string;
   group: readonly string[];
+  references?: readonly ComponentReference[];
   description?: string;
   width?: number;
   height?: number;
@@ -77,6 +81,18 @@ function parseGalleryAnnotation(region: SourceRegion) {
 
 export const isRegionFile = (name: string) => name.toLowerCase().endsWith(".lloom");
 
+function componentReferences(document: Document | undefined, origins: ReadonlyMap<string, ComponentReference>) {
+  const byRegion = new Map<string, Map<string, ComponentReference>>();
+  if (!document) return byRegion;
+  for (const { from, to } of referenceMap(document).references) {
+    const target = origins.get(to);
+    if (!target) continue;
+    if (!byRegion.has(from)) byRegion.set(from, new Map());
+    byRegion.get(from)!.set(to, target);
+  }
+  return byRegion;
+}
+
 export function scanProject(files: readonly GalleryFile[], readErrors: readonly GalleryDiagnostic[] = [],
   options: {
     resolveRegionSize?: RegionSizeResolver;
@@ -111,18 +127,23 @@ export function scanProject(files: readonly GalleryFile[], readErrors: readonly 
 
   for (const [id, { path, source, regions, dependency }] of modules) {
     if (!regions || dependency) continue;
+    const origins = new Map(regions.map(({ id }) => [id, { id, path }]));
     let documents: Map<string, Document> | undefined;
     let problem;
     try {
       const { resolveRegionSize } = options;
       documents = new Map(readDocuments(source, {
         id, resolveImport, conditions: options.conditions,
+        onRegionLinked(linked, moduleId, id) {
+          origins.set(linked, { id, path: modules.get(moduleId)!.path });
+        },
         resolveRegionSize: resolveRegionSize && ((region, moduleId) => resolveRegionSize(region, modules.get(moduleId)!.path)),
       }).map(doc => [doc.id, doc]));
     } catch (error) {
       problem = messageOf(error);
       diagnostics.push({ path, message: problem });
     }
+    const references = componentReferences(documents?.values().next().value, origins);
     for (const region of regions) {
       let group;
       try {
@@ -136,6 +157,8 @@ export function scanProject(files: readonly GalleryFile[], readErrors: readonly 
       if (!activeDeclaration(region, doc)) continue;
       const result = buildRegionPreview(source, region, doc, problem);
       const component: GalleryComponent = { ...result.component, path, group: group ?? [] };
+      const targets = references.get(region.id);
+      if (targets?.size) component.references = [...targets.values()];
       diagnostics.push(...result.diagnostics.map(issue => ({ path, ...issue })));
       setComparison(component, doc);
       components.push(component);
@@ -192,9 +215,11 @@ export function buildFileCatalog(path: string, source: string, options?: Documen
   let regions: SourceRegion[] | undefined;
   let documents: Map<string, Document> | undefined;
   let problem: string | undefined;
+  const origins = new Map<string, ComponentReference>();
 
   try {
     regions = readSourceRegions(source);
+    for (const { id } of regions) origins.set(id, { id, path });
     const parsed = readDocuments(source, {
       ...options,
       onRegionSizeError(error, moduleId) {
@@ -213,6 +238,7 @@ export function buildFileCatalog(path: string, source: string, options?: Documen
 
 
   const components: GalleryComponent[] = [];
+  const references = componentReferences(documents?.values().next().value, origins);
   const seen = new Set<string>();
   for (const region of regions ?? []) {
     const document = documents?.get(region.id);
@@ -223,7 +249,9 @@ export function buildFileCatalog(path: string, source: string, options?: Documen
     catch (error) { diagnostics.push({ path, line: lineAt(source, region.range[0]), message: messageOf(error) }); }
     const result = buildRegionPreview(source, region, document, sizeProblems.get(region.id) ?? problem);
     diagnostics.push(...result.diagnostics.map(issue => ({ path, ...issue })));
-    const component = { ...result.component, path, group };
+    const component: GalleryComponent = { ...result.component, path, group };
+    const targets = references.get(region.id);
+    if (targets?.size) component.references = [...targets.values()];
     setComparison(component, document);
     components.push(component);
   }

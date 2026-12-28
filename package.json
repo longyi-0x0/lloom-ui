@@ -171,6 +171,7 @@
     "dist",
     "docs/components/*.lloom",
     "docs/pages/*.lloom",
+    "docs/examples/*.lloom",
     "LICENSE"
   ],
   "scripts": {

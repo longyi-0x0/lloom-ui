@@ -73,6 +73,7 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
   let opened: OpenBoard | undefined;
   let origin: string | undefined;
   let pageView: PageView = "overhead";
+  let inspectorTab: "properties" | "constraints" | "interactions" = "properties";
   let selectedObject: string | undefined;
   let graphScope: string | undefined;
   let binding: ResolvedEvent | undefined;
@@ -903,15 +904,18 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
     if (mode === "preview") {
       const tabs = append(inspector, "nav");
       tabs.className = "page-inspector-tabs";
-      for (const [label, machine] of [["属性", false], ["交互", true]] as const) {
+        for (const [label, value] of [["属性", "properties"], ["约束", "constraints"], ["交互", "interactions"]] as const) {
         const tab = action(tabs, label, () => {
-          pageView = machine ? "machine" : pageView === "machine" ? "overhead" : pageView;
+            inspectorTab = value;
+            if (value === "interactions") pageView = "machine";
+            else if (pageView === "machine") pageView = "overhead";
           binding = undefined;
           crop = false;
           render();
           view.querySelector<HTMLElement>(".page-inspector-tabs [aria-pressed=true]")?.focus();
         });
-        tab.setAttribute("aria-pressed", String(machine === (pageView === "machine")));
+          tab.dataset.inspectorTab = value;
+          tab.setAttribute("aria-pressed", String(inspectorTab === value || (value === "interactions" && pageView === "machine")));
       }
     }
     const selectState = (id: string, focus?: string) => {
@@ -1169,6 +1173,7 @@ export function mountProject(root: HTMLElement, files: ProjectFiles, config: str
         const description = declaration && "description" in declaration && declaration.description;
         if (!notes?.length && !description) continue;
         const details = append(inspector, "details");
+        details.className = "design-constraint";
         append(details, "summary", "设计约束 · " + name);
         if (description) append(details, "p", description);
         for (const note of notes ?? []) append(details, "p", "@" + note.name + " · " + note.argument);

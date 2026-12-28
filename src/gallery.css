@@ -38,7 +38,9 @@
   position: sticky;
   top: 0;
 }
-.lloom-gallery .brand { display: flex; align-items: center; width: fit-content; gap: 9px; margin-bottom: 15px; }
+.lloom-gallery .catalog-header { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 15px; }
+.lloom-gallery .brand { display: flex; align-items: center; width: fit-content; gap: 9px; }
+.lloom-gallery .catalog-mode { max-width: 100%; height: 32px; border: 1px solid var(--input-line); border-radius: 16px; padding-inline: 10px 8px; color: var(--ink); background: var(--input); font: inherit; font-size: 12px; cursor: pointer; }
 .lloom-gallery .brand strong { font-size: 18px; letter-spacing: -.025em; }
 .lloom-gallery .brand span { color: var(--accent); font-weight: 650; margin-left: 5px; }
 .lloom-gallery .icon { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
@@ -90,7 +92,7 @@
 .lloom-gallery .search-group .row-link:has(.icon-state) { margin-left: 14px; }
 .lloom-gallery .row-label mark { background: none; color: var(--accent); font-weight: 650; }
 .lloom-gallery .result-id { margin-left: 7px; color: var(--muted); font-size: 12px; }
-.lloom-gallery .diagnostics-link { margin-top: 10px; }
+.lloom-gallery .diagnostics-link { flex: none; margin-top: 8px; }
 .lloom-gallery .diagnostics-link .row-link { color: #a43d21; background: #ffede6; }
 
 .lloom-gallery .control {
@@ -147,13 +149,7 @@
 .lloom-gallery .breadcrumbs { color: var(--muted); font-size: 13px; display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 7px; }
 .lloom-gallery .breadcrumbs:empty { display: none; }
 .lloom-gallery .description { margin-top: 8px; color: var(--muted); white-space: pre-wrap; }
-.lloom-gallery .state-list { display: grid; border-top: 1px solid var(--line); margin-top: 16px; padding-top: 20px; gap: 28px; }
-.lloom-gallery .state-list.compare { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.lloom-gallery .state-list h2 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 9px; font-size: 16px; margin-bottom: 9px; }
-.lloom-gallery .state-list h2 span { font-weight: 400; }
-.lloom-gallery .state-frame { display: block; border-radius: 12px; }
-.lloom-gallery .state-list .stage { min-height: 233px; }
-.lloom-gallery .state-list.compare .stage { min-height: 330px; }
+.lloom-gallery .state-list { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 20px; }
 .lloom-gallery .toolbar { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); margin: 16px 0 20px; gap: 12px; }
 .lloom-gallery .tabs, .lloom-gallery .preview-tools { display: flex; align-items: center; gap: 12px; }
 .lloom-gallery .tabs { gap: 31px; align-self: stretch; }
@@ -191,11 +187,9 @@
 @container (max-width: 760px) {
   .lloom-gallery .shell { grid-template-columns: minmax(0, 1fr); }
   .lloom-gallery .sidebar { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 12px 16px; }
-  .lloom-gallery .brand { margin-bottom: 9px; }
+  .lloom-gallery .catalog-header { margin-bottom: 9px; }
   .lloom-gallery .catalog { max-height: 180px; }
   .lloom-gallery .content { padding: 16px; }
-  .lloom-gallery .state-list.compare { grid-template-columns: minmax(0, 1fr); }
-  .lloom-gallery .state-list.compare .stage { min-height: 233px; }
   .lloom-gallery .detail-top .control, .lloom-gallery .preview-tools .control { min-width: 0; }
   .lloom-gallery .preview-tools { flex-wrap: wrap; gap: 3px 8px; }
 }
